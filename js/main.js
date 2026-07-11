@@ -108,15 +108,13 @@ renderProjects();
 hydrateFromAPI();
 
 /* ------------------------------------------------------------
-   3D capability gate — the scroll-driven flight projects DOM cards
-   from 3D positions, which needs room and a precise pointer. Phones and
-   small tablets get a polished stacked layout instead ("lite mode").
+   3D capability gate — every screen gets the flight (touch scroll
+   drives it on phones). Lite mode only for reduced-motion or
+   missing WebGL.
    ------------------------------------------------------------ */
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const smallScreen = matchMedia('(max-width: 820px)').matches;
-const coarse = matchMedia('(hover: none) and (pointer: coarse)').matches;
 let renderer = null;
-if (!reduced && !smallScreen && !coarse) {
+if (!reduced) {
   try {
     renderer = new THREE.WebGLRenderer({
       canvas: document.getElementById('scene'),
@@ -124,6 +122,7 @@ if (!reduced && !smallScreen && !coarse) {
     });
   } catch { renderer = null; }
 }
+window.__flightBooted = true;   // module executed; watchdog stands down
 if (!renderer) {
   document.body.classList.add('no3d');
   document.getElementById('loader').classList.add('done');
@@ -160,7 +159,8 @@ function boot(renderer) {
   };
 
   /* ---------- renderer / scene / camera ---------- */
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.75));
+  const phone = matchMedia('(max-width: 820px)').matches;
+  renderer.setPixelRatio(Math.min(devicePixelRatio, phone ? 1.35 : 1.75));
   renderer.setSize(innerWidth, innerHeight);
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x030308);
@@ -795,6 +795,7 @@ function boot(renderer) {
      SUPERNOVA — the sun erupts when you arrive at the contact zone.
      Shockwave ring + colored confetti debris + sustained solar flares.
      ------------------------------------------------------------ */
+  const fx = { shake: 0 };
   const burst = (() => {
     const group = new THREE.Group();
 
@@ -848,7 +849,7 @@ function boot(renderer) {
 
     function update(dt, p, t) {
       /* trigger on arrival, re-arm after leaving */
-      if (p > 0.865 && armed) { armed = false; fireConfetti(); fireShock(); }
+      if (p > 0.865 && armed) { armed = false; fireConfetti(); fireShock(); fx.shake = 1.3; }
       if (p < 0.7) armed = true;
 
       const inZone = THREE.MathUtils.smoothstep(p, 0.83, 0.9);
@@ -911,7 +912,7 @@ function boot(renderer) {
       scene.add(sp);
       titles.push(sp);
     };
-    mk('ABOUT ME', new THREE.Vector3(-9, 15, -36), 4.2, -0.1, 0.34);
+    mk('ABOUT ME', new THREE.Vector3(-9, 15, -36), 4.2, 0.08, 0.33);
     mk('WORK LOG', new THREE.Vector3(5, 7.5, -79), 3.2, 0.27, 0.56);
     mk('PROJECTS', new THREE.Vector3(-4, 5, -164), 5.2, 0.60, 0.88);
     mk('CONTACT', new THREE.Vector3(0, 19, -233), 4.6, 0.80, 1.1, { chroma: true, glow: 'rgba(255,190,120,0.8)' });
@@ -934,6 +935,18 @@ function boot(renderer) {
     { p: 0.90, pos: V3(2, 0.6, -196),   look: V3(0, 0.5, -235) },
     { p: 1.00, pos: V3(4.4, 0.2, -209), look: V3(-7, 0, -236) },
   ];
+
+  /* portrait phones: keep more distance so planets and the sun frame
+     inside the narrow horizontal field of view */
+  const portrait = innerHeight > innerWidth * 1.15;
+  if (portrait) {
+    KEYS[8].pos.set(30, 4, -170);       // projects orbit viewed from farther out
+    KEYS[9].pos.set(10, 2, -184);
+    KEYS[10].pos.set(1, 0.5, -191);     // final approach stops short of the sun
+    KEYS[11].pos.set(2.5, 0.3, -196);
+    KEYS[11].look.set(-3, 0, -236);
+  }
+
   const posCurve = new THREE.CatmullRomCurve3(KEYS.map(k => k.pos), false, 'centripetal', 0.4);
   const lookCurve = new THREE.CatmullRomCurve3(KEYS.map(k => k.look), false, 'centripetal', 0.4);
 
@@ -971,11 +984,12 @@ function boot(renderer) {
     V3(-6, 4, -121),    V3(6.5, -3, -125),  V3(-9, -4.5, -130),
     V3(7.5, 4.5, -134), V3(-4.5, 6, -138),  V3(5, -5.5, -142),
   ];
+  if (portrait) skillAnchors.forEach(a => { a.x *= 0.55; });
 
   /* project cards orbit Neptune's ring plane */
   const projOrbit = D.projects.map((p, i) => ({
     angle: (i / D.projects.length) * Math.PI * 2,
-    r: 17.2,
+    r: portrait ? 11.5 : 17.2,
     y: (i % 2 ? -1 : 1) * (1.1 + (i % 3) * 0.8),
   }));
 
@@ -1032,12 +1046,18 @@ function boot(renderer) {
     const behind = pv.z > 1;
     const dist = camera.position.distanceTo(world);
     if (behind || dist > fadeFar + 14) { elm.style.opacity = 0; elm.style.visibility = 'hidden'; return 0; }
-    const x = (pv.x * 0.5 + 0.5) * innerWidth;
-    const y = (-pv.y * 0.5 + 0.5) * innerHeight;
+    let x = (pv.x * 0.5 + 0.5) * innerWidth;
+    let y = (-pv.y * 0.5 + 0.5) * innerHeight;
     const scale = THREE.MathUtils.clamp(19 / dist, 0.42, 1.25);
     let op = 1;
     if (dist < fadeNear) op = Math.max(0, (dist - 2) / (fadeNear - 2));
     if (dist > fadeFar) op = Math.max(0, 1 - (dist - fadeFar) / 14);
+    /* keep the whole card on-screen — critical on narrow portrait phones
+       where the horizontal FOV is tight and cards otherwise clip off-edge */
+    const halfW = (elm.offsetWidth * scale) / 2 + 8;
+    const halfH = (elm.offsetHeight * scale) / 2 + 8;
+    x = THREE.MathUtils.clamp(x, halfW, innerWidth - halfW);
+    y = THREE.MathUtils.clamp(y, halfH + 56, innerHeight - halfH);
     const tilt = THREE.MathUtils.clamp((pv.x) * -9, -14, 14);
     elm.style.visibility = 'visible';
     elm.style.opacity = op.toFixed(2);
@@ -1074,6 +1094,14 @@ function boot(renderer) {
     camera.position.x += mouse.x * 0.7;
     camera.position.y += -mouse.y * 0.45 + Math.sin(t * 0.5) * 0.12;
     camera.lookAt(tmpB);
+
+    /* supernova camera shake */
+    if (fx.shake > 0) {
+      camera.position.x += (Math.random() - 0.5) * fx.shake * 0.55;
+      camera.position.y += (Math.random() - 0.5) * fx.shake * 0.55;
+      camera.rotation.z += (Math.random() - 0.5) * fx.shake * 0.012;
+      fx.shake = Math.max(0, fx.shake - dt * 0.9);
+    }
 
     /* rocket: hero hover → flight along path ahead of camera */
     const w = THREE.MathUtils.smoothstep(smoothP, 0.012, 0.07);

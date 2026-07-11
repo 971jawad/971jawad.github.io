@@ -292,7 +292,7 @@ a { color: inherit; text-decoration: none; }
 }
 
 /* ---------- work tabs ---------- */
-.tabs { display: flex; gap: 10px; margin-bottom: 20px; }
+.tabs { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 20px; }
 .tabs button {
   font-family: var(--mono); font-size: 9px; letter-spacing: 0.2em;
   color: var(--dim); background: none; cursor: pointer;
@@ -516,7 +516,7 @@ body.no3d .site-header {
 }
 body.no3d .mail-pill { font-size: 12px; letter-spacing: 0.02em; }
 
-/* ---------- responsive ---------- */
+/* ---------- responsive (3D flight mode included) ---------- */
 @media (max-width: 900px) {
   .site-nav { display: none; }
   .rail-left { display: none; }
@@ -528,4 +528,41 @@ body.no3d .mail-pill { font-size: 12px; letter-spacing: 0.02em; }
   .skill-card { width: 180px; }
   .proj-card { width: 190px; }
   .hero-name { letter-spacing: 0.03em; }
+
+  /* On touch, the page scroll drives the 3D flight. Cards must NOT capture
+     that drag — only their links/tabs stay tappable — and they must not be
+     inner scrollers, or a swipe on a card stalls the flight. (3D mode only;
+     lite mode overrides these again below.) */
+  body:not(.no3d) .card { max-height: none; overflow: visible; }
+  body:not(.no3d) .stage.live .card { pointer-events: none; }
+  body:not(.no3d) .stage.live .card a,
+  body:not(.no3d) .stage.live .card button,
+  body:not(.no3d) .stage.live .card .mail-pill { pointer-events: auto; }
+
+  /* section headings sit above the projected cards (max z-index ~1000) so
+     the archive link and titles stay visible and clickable */
+  .skills-head, .projects-head { z-index: 1100; }
+}
+
+@media (max-width: 600px) {
+  .site-header { padding: 14px 18px; }
+  .hero-name { white-space: normal; font-size: clamp(38px, 12.5vw, 64px); line-height: 1.06; }
+  .hero-chip { font-size: 8px; letter-spacing: 0.18em; padding: 8px 12px; margin-bottom: 20px; }
+  .hero-orn span { width: 64px; }
+  .card { padding: 20px 18px; max-height: 72vh; }
+  .card h2 { font-size: 22px; }
+  .card p { font-size: 12.5px; }
+  .card-left, .card-right { left: 16px; right: 16px; }
+  .skills-head { top: 64px; }
+  .skills-head h2 { font-size: 20px; }
+  .projects-head { top: 60px; left: 16px; right: 16px; }
+  .projects-head h2 { font-size: 24px; }
+  .skill-card { width: 152px; padding: 14px 14px; }
+  .skill-card h3 { font-size: 14px; }
+  .proj-card { width: 168px; padding: 12px 13px; }
+  .proj-card h3 { font-size: 14px; }
+  .proj-card p { font-size: 10px; }
+  .mail-pill { font-size: 11px; letter-spacing: 0.02em; padding: 13px 14px; }
+  .rail-right { display: none; }
+  .scroll-cue { gap: 10px; letter-spacing: 0.26em; }
 }

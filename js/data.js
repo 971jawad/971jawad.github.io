@@ -2,6 +2,17 @@
    Mirrors backend/api seed data — if API_BASE is set and reachable,
    main.js swaps this static copy for the live API payload. */
 
+/* Watchdog: if the ES-module flight engine never boots (ancient browser,
+   no import-map support, CDN blocked), fall back to the stacked layout
+   instead of hanging on the loader. */
+setTimeout(function () {
+  if (!window.__flightBooted) {
+    document.body.classList.add('no3d');
+    var l = document.getElementById('loader');
+    if (l) l.classList.add('done');
+  }
+}, 7000);
+
 window.PORTFOLIO = {
 
   // Optional Django API origin, e.g. "http://127.0.0.1:8000".
