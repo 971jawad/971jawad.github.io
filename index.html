@@ -1,169 +1,177 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Jawad Ahmed — Software Engineer</title>
-  <meta name="description" content="Portfolio of Jawad Ahmed — pilot a rocket through a miniature solar system where every planet is a project. Django systems, canvas experiences, and one story-driven game (the Sun).">
-  <meta property="og:title" content="Jawad Ahmed — Software Engineer">
-  <meta property="og:description" content="Steer the rocket. Crash into a planet to visit that project. The Sun is the game.">
-  <meta property="og:type" content="website">
-  <meta name="theme-color" content="#05070f">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2305070f'/%3E%3Cpath d='M16 4l4 10-4 12-4-12z' fill='%23e8f0f8'/%3E%3Ccircle cx='16' cy='13' r='2.4' fill='%2366d9e8'/%3E%3Cpath d='M12 24l-3 5M20 24l3 5' stroke='%23ff9a3c' stroke-width='2'/%3E%3C/svg%3E">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@300;400;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./css/styles.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Jawad Ahmed — Software Engineer</title>
+<meta name="description" content="Jawad Ahmed — software engineer building complete products end to end: Django APIs, real-time frontends, and 3D web experiences. Fly through the portfolio.">
+<meta property="og:title" content="Jawad Ahmed — Software Engineer">
+<meta property="og:description" content="A portfolio you fly through: a rocket, a solar system, and eight shipped projects in orbit.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://971jawad.github.io/">
+<meta name="theme-color" content="#050508">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2c4 4 6 9 6 14l4 6-6-2c-2 2-6 2-8 0l-6 2 4-6c0-5 2-10 6-14z' fill='%2362d9f7'/%3E%3Ccircle cx='16' cy='13' r='3' fill='%23070a12'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Audiowide&family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/styles.css?v=7">
 </head>
 <body>
 
-  <!-- ================= FLIGHT DECK (hero) ================= -->
-  <section class="deck" id="deck">
-    <canvas id="space" aria-label="Interactive solar system. Steer the rocket with arrow keys or WASD and fly into a planet to open that project. Every project is also listed below."></canvas>
+<!-- ============ PRE-FLIGHT LOADER ============ -->
+<div id="loader" aria-hidden="true">
+  <div class="loader-inner">
+    <div class="loader-code">JA-01 // PRE-FLIGHT CHECK</div>
+    <div class="loader-bar"><span id="loaderFill"></span></div>
+    <div class="loader-status" id="loaderStatus">IGNITION SYSTEMS…</div>
+  </div>
+</div>
 
-    <header class="deck-head">
-      <a class="callsign" href="#deck">ja.</a>
-      <nav aria-label="Primary">
-        <a href="#about">01. ABOUT</a>
-        <a href="#systems">02. SYSTEMS</a>
-        <a href="#craft">03. CRAFT</a>
-        <a href="#contact">04. CONTACT</a>
-      </nav>
-      <a class="resume-btn" href="mailto:971jawadahmed@gmail.com?subject=Resume%20request">RÉSUMÉ ↗</a>
-    </header>
+<!-- ============ 3D SCENE ============ -->
+<canvas id="scene" aria-hidden="true"></canvas>
+<div class="grain" aria-hidden="true"></div>
+<div id="flash" aria-hidden="true"></div>
 
-    <div class="deck-title">
-      <p class="deck-chip">✦ SOFTWARE ENGINEER — PYTHON · DJANGO · CREATIVE WEB</p>
-      <h1 class="deck-name">JAWAD AHMED</h1>
-      <p class="deck-hint" id="deck-hint">← → rotate · ↑ thrust · fly into a planet to visit it · SUN = the game</p>
+<!-- ============ HEADER ============ -->
+<header class="site-header">
+  <a class="logo" href="#hero" data-goto="0">ja.</a>
+  <nav class="site-nav" aria-label="Sections">
+    <a href="#about"    data-goto="0.21" data-sec="1"><span>01.</span>&nbsp;ABOUT</a>
+    <a href="#work"     data-goto="0.42" data-sec="2"><span>02.</span>&nbsp;WORK</a>
+    <a href="#projects" data-goto="0.77" data-sec="4"><span>03.</span>&nbsp;PROJECTS</a>
+    <a href="#contact"  data-goto="1"    data-sec="5"><span>04.</span>&nbsp;CONTACT</a>
+  </nav>
+  <a class="resume-btn" href="resume.html" target="_blank" rel="noopener">RÉSUMÉ&nbsp;<em>↗</em></a>
+</header>
+
+<!-- ============ LEFT SOCIAL RAIL ============ -->
+<aside class="rail rail-left" aria-label="Profiles">
+  <a href="https://github.com/971jawad" target="_blank" rel="noopener" aria-label="GitHub">
+    <svg viewBox="0 0 16 16" width="15" height="15" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+  </a>
+  <a href="mailto:971jawadahmed@gmail.com" aria-label="Email">
+    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
+  </a>
+  <a href="https://github.com/971jawad/971jawad.github.io" target="_blank" rel="noopener" aria-label="Site source">
+    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m8 6-6 6 6 6M16 6l6 6-6 6"/></svg>
+  </a>
+  <span class="rail-line"></span>
+</aside>
+
+<!-- ============ RIGHT TELEMETRY RAIL ============ -->
+<aside class="rail rail-right" aria-hidden="true">
+  <div class="track">
+    <i class="node" data-node="0"></i>
+    <i class="node" data-node="1"></i>
+    <i class="node" data-node="2"></i>
+    <i class="node" data-node="3"></i>
+    <i class="node" data-node="4"></i>
+    <i class="node" data-node="5"></i>
+  </div>
+  <div class="telemetry">
+    <div id="tAlt">ALT +102.0 KM</div>
+    <div id="tVel">VEL 0 M/S</div>
+    <div id="tSec">SEC // HOME</div>
+  </div>
+</aside>
+
+<!-- ============ SECTIONS (fixed overlays, driven by scroll) ============ -->
+<main id="content">
+
+  <!-- 00 HERO -->
+  <section class="stage" id="hero">
+    <div class="hero-box">
+      <div class="hero-chip"><i>✦</i>&nbsp;SOFTWARE ENGINEER — DJANGO · THREE.JS · FULL-STACK</div>
+      <h1 class="hero-name">JAWAD AHMED</h1>
+      <div class="hero-orn"><span></span><b>◆</b><span></span></div>
     </div>
-
-    <aside class="rail left" aria-label="Profiles">
-      <a href="https://github.com/971jawad" target="_blank" rel="noopener" aria-label="GitHub">
-        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.16-1.11-1.47-1.11-1.47-.9-.62.07-.6.07-.6 1 .07 1.53 1.03 1.53 1.03.89 1.52 2.34 1.08 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.56-1.11-4.56-4.95 0-1.09.39-1.98 1.03-2.68-.1-.25-.45-1.27.1-2.64 0 0 .84-.27 2.75 1.02a9.58 9.58 0 0 1 5 0c1.91-1.29 2.75-1.02 2.75-1.02.55 1.37.2 2.39.1 2.64.64.7 1.03 1.59 1.03 2.68 0 3.85-2.34 4.7-4.57 4.94.36.31.68.92.68 1.85V21c0 .27.18.58.69.48A10 10 0 0 0 12 2z"/></svg>
-      </a>
-      <a href="mailto:971jawadahmed@gmail.com" aria-label="Email">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>
-      </a>
-      <span class="rail-line" aria-hidden="true"></span>
-    </aside>
-
-    <aside class="rail right mono" id="telemetry" aria-hidden="true">
-      <span id="tel-alt">ALT +000.0 KM</span>
-      <span id="tel-vel">VEL 000 M/S</span>
-      <span id="tel-sec">SEC // DRIFT</span>
-      <span class="rail-line"></span>
-    </aside>
-
-    <div class="target-tip mono" id="target-tip" hidden></div>
-
-    <!-- touch controls -->
-    <div class="touch-pad" id="touch-pad" aria-hidden="true">
-      <button id="tp-left">⟲</button>
-      <button id="tp-thrust">▲</button>
-      <button id="tp-right">⟳</button>
-    </div>
-
-    <a class="scroll-cue mono" href="#about">SCROLL TO EXPLORE ▾</a>
+    <div class="scroll-cue"><span>SCROLL&nbsp;TO</span><i></i><span>EXPLORE</span></div>
   </section>
 
-  <!-- ================= 01 ABOUT ================= -->
-  <section class="sec" id="about">
-    <p class="sec-no mono">01 // WHO'S FLYING THIS THING</p>
-    <h2>Ground control, meet the pilot<span class="accent">.</span></h2>
-    <div class="about-grid">
-      <p>I'm Jawad — a computer-science graduate who builds <b>Django backends the way they ship in production</b>: DRF APIs, Celery queues, migrations, seed data, pytest suites and CI that actually gates merges.</p>
-      <p>The other half of my time lives in the browser: <b>canvas engines, particle systems, procedural art and a story-driven game</b> — all dependency-free vanilla JavaScript that holds 60fps.</p>
-      <p>Every planet in the system above is a real, deployed project. Crash into one — that's the point. I'm looking for a junior engineering role where shipping carefully is a feature.</p>
-    </div>
+  <!-- 01 ABOUT -->
+  <section class="stage" id="about">
+    <article class="card card-left">
+      <div class="kicker">01&nbsp;//&nbsp;ABOUT</div>
+      <h2>Whole products,<br><em>zero handoffs.</em></h2>
+      <p>I build across the entire stack — Django APIs and data models on the back, hand-tuned canvas and WebGL experiences on the front — so an idea can go from schema to shipped without waiting on anyone.</p>
+      <p>Recent builds: an AI back-office copilot with typed, audited tool calls; a document-intelligence pipeline with confidence-scored extraction; and a story game where the sea remembers your choices for generations.</p>
+      <p>I care about systems that run offline, test suites that stay green, and the details most people only feel.</p>
+      <ul class="fact-list">
+        <li>BS COMPUTER SCIENCE — CLASS OF 2026</li>
+        <li>BACKEND: PYTHON · DJANGO · DRF · CELERY</li>
+        <li>FRONTEND: JS · THREE.JS · CANVAS · WEBAUDIO</li>
+        <li>8 PROJECTS SHIPPED — ALL SOURCE PUBLIC</li>
+      </ul>
+    </article>
   </section>
 
-  <!-- ================= 02 SYSTEMS ================= -->
-  <section class="sec" id="systems">
-    <p class="sec-no mono">02 // SOME THINGS I'VE BUILT — BACKEND</p>
-    <h2>Systems in orbit<span class="accent">.</span></h2>
-    <div class="cards">
-      <article class="card">
-        <h3>OpsDesk <span class="chip">flagship</span></h3>
-        <p>AI back-office copilot: triages customer messages, tracks invoices, drafts follow-ups, creates tasks, searches documents — through typed, audited tools, never free-form.</p>
-        <p class="stack mono">DJANGO · DRF · CELERY · REDIS · POSTGRES · PYTEST</p>
-        <a class="mono" href="https://github.com/971jawad/opsdesk" target="_blank" rel="noopener">CODE ↗</a>
-      </article>
-      <article class="card">
-        <h3>LedgerLens</h3>
-        <p>Invoice &amp; contract intelligence: PDF extraction with confidence scores, validation flags that block approval, a guarded review workflow with a full audit trail.</p>
-        <p class="stack mono">DJANGO · CELERY PIPELINES · PYPDF · STATE MACHINE</p>
-        <a class="mono" href="https://github.com/971jawad/ledgerlens" target="_blank" rel="noopener">CODE ↗</a>
-      </article>
-      <article class="card">
-        <h3>DiffSense</h3>
-        <p>Code review &amp; test generation for Python teams: a from-scratch diff parser, AST analyzers, pytest skeleton generation and a failure explainer — CLI + web reports.</p>
-        <p class="stack mono">PYTHON AST · CLI · DJANGO · 35+ CORE TESTS</p>
-        <a class="mono" href="https://github.com/971jawad/diffsense" target="_blank" rel="noopener">CODE ↗</a>
-      </article>
-    </div>
+  <!-- 02 WORK -->
+  <section class="stage" id="work">
+    <article class="card card-right">
+      <div class="kicker">02&nbsp;//&nbsp;MISSION&nbsp;LOG</div>
+      <div class="tabs" id="workTabs"></div>
+      <div id="workBody"></div>
+    </article>
   </section>
 
-  <!-- ================= 03 CRAFT ================= -->
-  <section class="sec" id="craft">
-    <p class="sec-no mono">03 // SOME THINGS I'VE BUILT — IN THE BROWSER</p>
-    <h2>Craft in orbit<span class="accent">.</span></h2>
-    <div class="cards">
-      <article class="card">
-        <h3>Tidebound <span class="chip sun-chip">the sun ☀</span></h3>
-        <p>A story-driven ocean odyssey across nine eras where the sea remembers your choices for generations. Synthesized soundtrack, consequence engine, three endings.</p>
-        <p class="stack mono">CANVAS · WEBAUDIO · ZERO ASSETS</p>
-        <a class="mono" href="https://971jawad.github.io/tidebound/" target="_blank" rel="noopener">PLAY ↗</a>
-        <a class="mono dim" href="https://github.com/971jawad/tidebound" target="_blank" rel="noopener">CODE</a>
-      </article>
-      <article class="card">
-        <h3>Sakura Atelier</h3>
-        <p>Ink-and-watercolor scrollytelling — hand-coded SVG sumi-e scenes and a petal engine.</p>
-        <p class="stack mono">SVG FILTERS · CANVAS</p>
-        <a class="mono" href="https://971jawad.github.io/sakura-atelier/" target="_blank" rel="noopener">LIVE ↗</a>
-        <a class="mono dim" href="https://github.com/971jawad/sakura-atelier" target="_blank" rel="noopener">CODE</a>
-      </article>
-      <article class="card">
-        <h3>Freshify</h3>
-        <p>A smoothie brand where the whole page changes flavor — carousel, live stats, bowl builder.</p>
-        <p class="stack mono">VANILLA JS · SVG</p>
-        <a class="mono" href="https://971jawad.github.io/freshify/" target="_blank" rel="noopener">LIVE ↗</a>
-        <a class="mono dim" href="https://github.com/971jawad/freshify" target="_blank" rel="noopener">CODE</a>
-      </article>
-      <article class="card">
-        <h3>Nocturne Studio</h3>
-        <p>An agency homepage whose logo is 15,000 particles — cursor repulsion, click shockwaves.</p>
-        <p class="stack mono">TYPED ARRAYS · CANVAS</p>
-        <a class="mono" href="https://971jawad.github.io/nocturne-studio/" target="_blank" rel="noopener">LIVE ↗</a>
-        <a class="mono dim" href="https://github.com/971jawad/nocturne-studio" target="_blank" rel="noopener">CODE</a>
-      </article>
-      <article class="card">
-        <h3>Spectra</h3>
-        <p>A portrait as a 20,000-point cloud — procedural depth map, flow fields, audio-reactive mode.</p>
-        <p class="stack mono">SOFTWARE 3D · WEBAUDIO</p>
-        <a class="mono" href="https://971jawad.github.io/spectra/" target="_blank" rel="noopener">LIVE ↗</a>
-        <a class="mono dim" href="https://github.com/971jawad/spectra" target="_blank" rel="noopener">CODE</a>
-      </article>
+  <!-- 03 SKILLS -->
+  <section class="stage" id="skills">
+    <div class="skills-head">
+      <div class="mono-dim">//&nbsp;SYSTEMS&nbsp;CHECK</div>
+      <h2>Skill modules online</h2>
+      <div class="mono-dim sub">FLY&nbsp;THROUGH&nbsp;THE&nbsp;CALIBRATION&nbsp;CORRIDOR</div>
     </div>
+    <div id="skillCards" class="float-layer"></div>
   </section>
 
-  <!-- ================= 04 CONTACT ================= -->
-  <section class="sec contact" id="contact">
-    <p class="sec-no mono">04 // WHAT'S NEXT</p>
-    <div class="contact-card">
-      <h2>Let's make something <span class="accent">together</span>.</h2>
-      <p>I'm open to junior software engineering roles — backend, full-stack, or anything where craft counts. Whether you have a role, a question, or just want to say the rocket physics feel nice: my inbox is the fastest orbit.</p>
-      <a class="mail-btn" href="mailto:971jawadahmed@gmail.com">971jawadahmed@gmail.com →</a>
-      <p class="mono contact-fine">OPENS YOUR MAIL APP — I REPLY FAST</p>
-      <p class="mono contact-links">
-        <a href="https://github.com/971jawad" target="_blank" rel="noopener">GITHUB</a> ·
-        <a href="https://971jawad.github.io/tidebound/" target="_blank" rel="noopener">THE GAME</a>
-      </p>
+  <!-- 04 PROJECTS -->
+  <section class="stage" id="projects">
+    <div class="projects-head">
+      <div class="kicker">03&nbsp;//&nbsp;SOME&nbsp;THINGS&nbsp;I'VE&nbsp;BUILT</div>
+      <h2>Projects in orbit</h2>
+      <div class="mono-dim">▸&nbsp;CLICK&nbsp;A&nbsp;CARD&nbsp;TO&nbsp;INSPECT</div>
+      <a class="archive-link" href="https://github.com/971jawad?tab=repositories" target="_blank" rel="noopener">Explore the archive ›</a>
     </div>
-    <footer class="foot mono">© 2026 JAWAD AHMED — BUILT BY HAND, FLOWN BY YOU</footer>
+    <div id="projectCards" class="float-layer"></div>
   </section>
 
-  <script src="./js/space.js"></script>
-  <script src="./js/main.js"></script>
+  <!-- 05 CONTACT -->
+  <section class="stage" id="contact">
+    <article class="card card-right card-contact">
+      <div class="kicker">04&nbsp;//&nbsp;WHAT'S&nbsp;NEXT</div>
+      <h2>Let's make something<br><em>together.</em></h2>
+      <p>I'm a computer-science grad open to full-time roles, contracts, or just a good conversation about a hard problem. Whether you have a project idea, a question, or you just want to say hi — my inbox is the best way to reach me.</p>
+      <a class="mail-pill" href="mailto:971jawadahmed@gmail.com">971jawadahmed@gmail.com&nbsp;<b>→</b></a>
+      <div class="mono-dim pill-note">OPENS YOUR MAIL APP — I REPLY WITHIN 24H</div>
+      <div class="contact-foot">
+        <div class="foot-icons">
+          <a href="https://github.com/971jawad" target="_blank" rel="noopener" aria-label="GitHub">
+            <svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+          </a>
+          <a href="mailto:971jawadahmed@gmail.com" aria-label="Email">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
+          </a>
+        </div>
+        <div class="foot-links mono-dim">GITHUB&nbsp;·&nbsp;EMAIL&nbsp;·&nbsp;SOURCE</div>
+      </div>
+      <div class="copyright mono-dim">© 2026 JAWAD AHMED — BUILT WITH THREE.JS + DJANGO</div>
+    </article>
+  </section>
+
+</main>
+
+<!-- scroll driver -->
+<div id="scrollSpace" aria-hidden="true"></div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+<script src="js/data.js?v=7"></script>
+<script type="module" src="js/main.js?v=7"></script>
 </body>
 </html>

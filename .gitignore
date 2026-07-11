@@ -1,0 +1,10 @@
+# Python / Django backend
+backend/.venv/
+backend/db.sqlite3
+__pycache__/
+*.pyc
+.env
+
+# OS / editor
+.DS_Store
+Thumbs.db
