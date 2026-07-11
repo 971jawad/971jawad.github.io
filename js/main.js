@@ -900,6 +900,99 @@ function boot(renderer) {
   })();
 
   /* ------------------------------------------------------------
+     COMBUSTION — after the supernova the star burns out: the surface
+     cracks with lava, chars to ember, breaks into molten chunks that
+     drift out and cool, and the core collapses. Driven by scroll
+     (combust = 0→1 over p 0.9→1.0) so it's deterministic and reverses.
+     ------------------------------------------------------------ */
+  const combustion = (() => {
+    const smooth = THREE.MathUtils.smoothstep;
+    const lerp = THREE.MathUtils.lerp;
+
+    /* glowing lava-crack shell that fractures the surface */
+    const crackTex = canvasTex(512, 256, (g, w, h) => {
+      g.clearRect(0, 0, w, h);
+      g.lineCap = 'round';
+      for (let i = 0; i < 34; i++) {
+        let x = rand(0, w), y = rand(0, h);
+        const branches = 4 + (Math.random() * 5 | 0);
+        g.strokeStyle = Math.random() > 0.5 ? 'rgba(255,180,40,0.9)' : 'rgba(255,90,20,0.85)';
+        g.lineWidth = rand(1, 3.5);
+        g.beginPath(); g.moveTo(x, y);
+        for (let b = 0; b < branches; b++) {
+          x += rand(-34, 34); y += rand(-22, 22);
+          g.lineTo(x, y);
+        }
+        g.stroke();
+      }
+    });
+    const cracks = new THREE.Mesh(
+      new THREE.SphereGeometry(15.25, 64, 64),
+      new THREE.MeshBasicMaterial({
+        map: crackTex, transparent: true, opacity: 0,
+        blending: THREE.AdditiveBlending, depthWrite: false, fog: false,
+      }));
+    cracks.position.copy(SU);
+    scene.add(cracks);
+
+    /* molten chunks that break off and cool */
+    const N = 34;
+    const cgeo = new THREE.IcosahedronGeometry(1, 0);
+    const chunks = [];
+    for (let i = 0; i < N; i++) {
+      const m = new THREE.Mesh(cgeo, new THREE.MeshBasicMaterial({
+        color: 0xffcf66, transparent: true, opacity: 0, fog: false, flatShading: true,
+      }));
+      m.scale.setScalar(rand(0.7, 2.6));
+      const dir = new THREE.Vector3(rand(-1, 1), rand(-1, 1), rand(-1, 1)).normalize();
+      chunks.push({ m, dir, spread: rand(10, 30), rot: V3(rand(-1, 1), rand(-1, 1), rand(-1, 1)) });
+      scene.add(m);
+    }
+
+    const white = new THREE.Color(0xfff2c4);
+    const orange = new THREE.Color(0xff6a1e);
+    const char = new THREE.Color(0x1a0a06);
+    const tmp = new THREE.Color();
+
+    let scaleMul = 1;
+    function update(dt, p, t, flashBase) {
+      const c = smooth(p, 0.9, 1.0);   // combustion amount
+
+      /* surface tint: full sun → ember → charred */
+      if (c < 0.5) tmp.copy(white).lerp(orange, c / 0.5);
+      else tmp.copy(orange).lerp(char, (c - 0.5) / 0.5);
+      sun.material.color.copy(c > 0 ? tmp : white);
+
+      /* lava cracks flare up, then settle to a faint smoldering ember glow */
+      cracks.material.opacity = Math.max(
+        Math.sin(THREE.MathUtils.clamp(c * 1.25, 0, 1) * Math.PI) * 0.95,
+        c * 0.16 * (0.7 + Math.sin(t * 3) * 0.3),   // dying-ember flicker
+      );
+      cracks.material.color.copy(orange).lerp(char, c * 0.5);
+      cracks.rotation.y = t * 0.02;
+
+      /* molten chunks: drift out along fixed dirs (reversible), cool + fade */
+      const appear = smooth(c, 0.04, 0.16);
+      const die = smooth(c, 0.8, 1.0);
+      chunks.forEach(ck => {
+        const d = 15 + c * ck.spread;
+        ck.m.position.set(SU.x + ck.dir.x * d, SU.y + ck.dir.y * d, SU.z + ck.dir.z * d);
+        ck.m.rotation.x = t * ck.rot.x; ck.m.rotation.y = t * ck.rot.y;
+        if (c < 0.5) tmp.copy(white).lerp(orange, c / 0.5);
+        else tmp.copy(orange).lerp(char, (c - 0.5) / 0.5);
+        ck.m.material.color.copy(tmp);
+        ck.m.material.opacity = appear * (1 - die * 0.85);
+      });
+
+      /* core: brief expansion then collapse inward */
+      const puff = Math.sin(THREE.MathUtils.clamp(c * 1.7, 0, 1) * Math.PI) * 0.3;
+      scaleMul = Math.max(0.4, 1 + flashBase * 0.16 + puff - c * 0.55);
+      return c;
+    }
+    return { update, get scale() { return scaleMul; } };
+  })();
+
+  /* ------------------------------------------------------------
      floating section titles
      ------------------------------------------------------------ */
   const titles = [];
@@ -1171,8 +1264,10 @@ function boot(renderer) {
     ringGroup.rotation.z += dt * 0.02;
     sun.rotation.y = t * 0.014;
     const sunNear = THREE.MathUtils.smoothstep(smoothP, 0.72, 0.88);
-    corona.material.opacity = (0.28 + sunNear * 0.55) + Math.sin(t * 2.2) * 0.08;
-    corona.scale.setScalar(48 + sunNear * 26);
+    /* corona swells on approach, then dies as the core collapses */
+    const cbFade = THREE.MathUtils.smoothstep(smoothP, 0.9, 1.0);
+    corona.material.opacity = ((0.28 + sunNear * 0.55) + Math.sin(t * 2.2) * 0.08) * (1 - cbFade * 0.92);
+    corona.scale.setScalar((48 + sunNear * 26) * (1 - cbFade * 0.55));
 
     /* floating titles fade in near their section */
     for (const sp of titles) {
@@ -1225,11 +1320,14 @@ function boot(renderer) {
     tAlt.textContent = `ALT +${(102 + smoothP * 342).toFixed(1)} KM`;
     tVel.textContent = `VEL ${Math.round(Math.abs(velP) * 620)} M/S`;
 
-    /* sun flash + supernova burst on final approach */
+    /* sun flash + supernova burst + burn-out on final approach */
     const f = Math.exp(-Math.pow((smoothP - 0.862) / 0.014, 2));
-    flashEl.style.opacity = (f * 0.92).toFixed(2);
-    sun.scale.setScalar(1 + f * 0.16);
     burst.update(dt, smoothP, t);
+    const combust = combustion.update(dt, smoothP, t, f);
+    sun.scale.setScalar(combustion.scale);
+    /* second flash as the star ignites its collapse */
+    const ignite = Math.sin(THREE.MathUtils.clamp(combust * 3, 0, 1) * Math.PI) * 0.5;
+    flashEl.style.opacity = Math.max(f * 0.92, ignite).toFixed(2);
 
     /* floating cards */
     if (stageEls[3].classList.contains('live')) {
