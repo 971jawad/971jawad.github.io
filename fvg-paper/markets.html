@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>EUR/USD, Gold and Nasdaq · Paper Trading</title>
+<link rel="stylesheet" href="styles.css">
+<script defer src="markets.js"></script>
+</head>
+<body>
+<header class="top"><div class="shell brand"><a href="./" style="color:inherit;text-decoration:none">FVG Research</a><span class="badge">Paper only</span></div></header>
+<main class="shell">
+<section class="hero"><div><h1>EUR/USD, gold and Nasdaq</h1><p>Automatic forward paper trading with public market feeds.</p></div><div class="clock"><p id="clock">Awaiting worker snapshot</p><p id="start"></p></div></section>
+<section id="feeds" aria-label="Market data health" class="markets"></section>
+<section class="panel">
+<div class="section"><h2>Strategy results</h2><label>Market <select id="market"><option value="EURUSD">EUR/USD</option><option value="XAUUSD">Gold</option><option value="NASDAQ">Nasdaq</option></select></label></div>
+<div class="scroll"><table><thead><tr><th>Paper account</th><th>Net return</th><th>Open</th><th>Longs closed</th><th>Shorts closed</th><th>Profit factor</th><th>Drawdown</th><th>Sharpe</th><th>Sortino</th><th>Calmar</th></tr></thead><tbody id="summary"></tbody></table></div>
+</section>
+<section class="panel">
+<div class="section"><h2>Positions and trades</h2><label>Paper account <select id="account"></select></label></div>
+<div class="ratios" id="detail"></div>
+<div class="scroll"><table><thead><tr><th>Status</th><th>Side</th><th>Entry UTC</th><th>Entry</th><th>Stop</th><th>Target</th><th>Net P&amp;L</th><th>Net R</th><th>Exit UTC</th><th>Exit reason</th></tr></thead><tbody id="trades"></tbody></table></div>
+</section>
+<section class="panel">
+<div class="section"><h2>Daily marked equity</h2><small>Selected paper account</small></div>
+<div class="scroll"><table><thead><tr><th>Date UTC</th><th>Marked equity</th></tr></thead><tbody id="daily"></tbody></table></div>
+</section>
+<footer>The worker checks prices about once a minute. Public feeds can be delayed or unavailable. Signals require a completed hour and paper fills wait for a later source quote. Gold and Nasdaq use front-month futures proxies. Spreads and execution costs are modeled. Each ledger starts at $10,000 and is measured separately. <a href="stream.html" style="color:var(--brand)">BTC streaming paper trial</a></footer>
+</main>
+</body>
+</html>
