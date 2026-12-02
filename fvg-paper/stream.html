@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>BTC · Live Paper Trading</title>
+<link rel="stylesheet" href="styles.css">
+<script defer src="stream.js"></script>
+</head>
+<body>
+<header class="top"><div class="shell brand"><a href="./" style="color:inherit;text-decoration:none">FVG Research</a><span class="badge">Streaming · Paper only</span></div></header>
+<main class="shell">
+<section class="hero">
+<div><h1>BTC spot paper trader</h1><p>Binance live bid and ask. Entries confirmed on the 1-hour close.</p></div>
+<div class="clock"><p id="feed">Connecting to market feed</p><p id="saved">Awaiting paper ledger</p></div>
+</section>
+<section class="panel">
+<div class="stats">
+<div><small>Live bid</small><strong id="bid">—</strong></div>
+<div><small>Live ask</small><strong id="ask">—</strong></div>
+<div><small>BTC 1.5 ATR equity</small><strong id="equity">—</strong></div>
+<div><small>BTC 1.5 ATR return</small><strong id="return">—</strong></div>
+</div>
+<div class="ratios" id="health"></div>
+</section>
+<section class="panel">
+<div class="section"><h2>Paper accounts</h2><small>Separate $10,000 simulations</small></div>
+<div class="scroll"><table><thead><tr><th>Account</th><th>Net return</th><th>Closed trades</th><th>Open</th><th>Profit factor</th><th>Max drawdown</th><th>Sharpe</th><th>Sortino</th><th>Calmar</th></tr></thead><tbody id="accounts"></tbody></table></div>
+</section>
+<section class="panel">
+<div class="section"><h2>BTC 1.5 ATR ledger</h2><small id="counts"></small></div>
+<div class="scroll"><table><thead><tr><th>Status</th><th>Entry UTC</th><th>Entry</th><th>Stop</th><th>Target</th><th>Net P&amp;L</th><th>Exit UTC</th><th>Exit reason</th></tr></thead><tbody id="ledger"></tbody></table></div>
+</section>
+<section class="panel">
+<div class="section"><h2>Daily marked equity</h2><small>BTC 1.5 ATR</small></div>
+<div class="scroll"><table><thead><tr><th>Date UTC</th><th>Marked equity</th></tr></thead><tbody id="daily"></tbody></table></div>
+</section>
+<footer>Paper fills use later observed quotes and modeled fees and slippage. The streaming trial is separate from the four-market comparison. The quotes on this page update as received. Paper metrics publish on entries, exits and an interval. Ratios require a sufficient observation history.</footer>
+</main>
+</body>
+</html>
