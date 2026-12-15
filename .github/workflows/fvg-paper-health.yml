@@ -1,0 +1,51 @@
+name: FVG paper ledger health
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/fvg-paper-health.yml']
+  schedule:
+    - cron: '13,43 * * * *'
+permissions:
+  contents: read
+concurrency:
+  group: fvg-paper-health
+  cancel-in-progress: false
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Verify published FVG ledger freshness without modifying state
+        run: |
+          python3 - <<'PY'
+          import json, pathlib, datetime as dt, hashlib, os, math
+          now=dt.datetime.now(dt.timezone.utc)
+          checks=[('status.json','arms',7,30),('stream-status.json','accounts',5,15),('markets-status.json','accounts',23,15)]
+          report=['## FVG paper health','Published snapshots only. No trades, balances, or frozen rules are changed.']
+          failures=[]
+          for file,key,count,limit in checks:
+              try:
+                  raw=(pathlib.Path('fvg-paper')/file).read_bytes()
+                  s=json.loads(raw)
+                  assert s['real_orders'] is False and len(s[key])==count
+                  t=dt.datetime.fromisoformat(s['as_of'].replace('Z','+00:00'))
+                  age=(now-t).total_seconds()/60
+                  assert age>=-2
+                  for a in s[key].values():
+                      assert math.isfinite(float(a['equity'])) and isinstance(a['closed_trades'],list) and isinstance(a['open_positions'],list)
+                  status='STALE' if age>limit else 'RECENT SNAPSHOT'
+                  if status=='STALE': failures.append(file)
+                  report.append(f"- {file}: {status}; {age:.1f} min; {count} accounts; SHA256 {hashlib.sha256(raw).hexdigest()}")
+              except Exception as e:
+                  failures.append(file)
+                  report.append(f'- {file}: INVALID OR UNAVAILABLE: {e}')
+          if failures:
+              report.append('Original worker source and runtime state must be restored before GitHub can execute or restart FVG. No substitute engine or synthetic fills.')
+          print('\n'.join(report))
+          with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as f:f.write('\n'.join(report)+'\n')
+          if failures:raise SystemExit(1)
+          PY
