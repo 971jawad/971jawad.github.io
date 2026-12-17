@@ -1,0 +1,28 @@
+{
+ "start": "2026-12-18T00:00:00Z",
+ "policy": "61235851f97dab8294fed92812cc51725540dfe30305602d3963dcc3b58e8c72",
+ "real_orders": false,
+ "live": {
+  "balance": 100000.0,
+  "position": null,
+  "closed": [],
+  "equity": 100000.0,
+  "peak": 100000.0,
+  "max_dd": 0.0,
+  "daily": {}
+ },
+ "replay": {
+  "balance": 100000.0,
+  "position": null,
+  "closed": [],
+  "equity": 100000.0,
+  "peak": 100000.0,
+  "max_dd": 0.0,
+  "daily": {}
+ },
+ "sessions": [],
+ "signals": [],
+ "quote": null,
+ "updates": 0,
+ "day": null
+}
