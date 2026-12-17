@@ -9,7 +9,9 @@
   "equity": 100000.0,
   "peak": 100000.0,
   "max_dd": 0.0,
-  "daily": {}
+  "daily": {
+   "2026-12-17": 100000.0
+  }
  },
  "replay": {
   "balance": 100000.0,
@@ -18,11 +20,19 @@
   "equity": 100000.0,
   "peak": 100000.0,
   "max_dd": 0.0,
-  "daily": {}
+  "daily": {
+   "2026-12-17": 100000.0
+  }
  },
  "sessions": [],
  "signals": [],
- "quote": null,
- "updates": 0,
- "day": null
+ "quote": {
+  "time": "2026-12-17T13:57:07Z",
+  "price": 3673.97998
+ },
+ "updates": 1,
+ "day": null,
+ "feed": "OK",
+ "status": "Warm-up \u2022 awaiting first full UTC session",
+ "asof": "2026-12-17T13:57:36Z"
 }
