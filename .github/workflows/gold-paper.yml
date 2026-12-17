@@ -16,9 +16,10 @@ jobs:
           python3 - <<'PY'
           import datetime as dt, urllib.request as ur, lzma,struct
           now=dt.datetime.now(dt.timezone.utc)
-          for age in (1,0):
-              t=now-dt.timedelta(days=age)
-              u=f'https://datafeed.dukascopy.com/datafeed/XAUUSD/{t.year}/{t.month-1:02}/{t.day:02}/BID_candles_min_1.bi5'
-              a=lzma.decompress(ur.urlopen(u,timeout=20).read())
-              print(now,t.date(),len(a)//24,struct.unpack('>5If',a[-24:]))
+          for u in ['https://api.gold-api.com/price/XAU','https://query1.finance.yahoo.com/v8/finance/chart/UUP?interval=1d&range=6mo','https://query2.finance.yahoo.com/v8/finance/chart/%5EVIX?interval=1d&range=6mo']+[f'https://freeserv.dukascopy.com/2.0/index.php?path=chart/json3&instrument=XAU/USD&offer_side=BID&interval={i}&splits=true&stocks=true&limit=100' for i in ['1MIN','5MIN']]+[f'https://{host}/datafeed/XAUUSD/{t.year}/{t.month-1:02}/{t.day:02}/{t.hour:02}h_ticks.bi5' for host in ['www.dukascopy.com','datafeed.dukascopy.com'] for t in [now-dt.timedelta(hours=1),now-dt.timedelta(hours=2)]]:
+              try:
+                  q=ur.urlopen(ur.Request(u,headers={'User-Agent':'Mozilla/5.0'}),timeout=12).read()
+                  if u.endswith('bi5'): print(u,len(lzma.decompress(q))//20)
+                  else:print(u,len(q),repr(q[:140]),repr(q[-100:]))
+              except Exception as e: print(u,str(e)[:100])
           PY
