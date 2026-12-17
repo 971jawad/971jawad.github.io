@@ -27,12 +27,12 @@
  "sessions": [],
  "signals": [],
  "quote": {
-  "time": "2026-12-17T18:55:37Z",
-  "price": 3708.649902
+  "time": "2026-12-17T22:41:38Z",
+  "price": 3694.850098
  },
- "updates": 4,
+ "updates": 5,
  "day": null,
  "feed": "OK",
  "status": "Warm-up \u2022 awaiting first full UTC session",
- "asof": "2026-12-17T18:55:39Z"
+ "asof": "2026-12-17T22:41:45Z"
 }
