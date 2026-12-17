@@ -63,11 +63,7 @@ jobs:
         if: github.event_name != 'schedule' || github.event.schedule == '27 22,23 * * 1-5'
         id: warm
         run: |
-          python -u - <<'PY'
-          import feed
-          try: print("Warm-up bars",len(feed.history(feed.now().normalize())))
-          except ValueError: print("Incomplete warm-up. Will retry, no substitute data.")
-          PY
+          python -u warm.py
           echo "warmed=true" >> "$GITHUB_OUTPUT"
       - uses: actions/cache/save@v4
         if: steps.paper.outputs.changed == 'true' || steps.warm.outputs.warmed == 'true'
