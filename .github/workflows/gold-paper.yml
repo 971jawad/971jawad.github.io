@@ -1,0 +1,24 @@
+name: Gold forward paper
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/gold-paper.yml']
+permissions:
+  contents: read
+jobs:
+  feed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Verify public XAUUSD minute feed
+        run: |
+          python3 - <<'PY'
+          import datetime as dt, urllib.request as ur, lzma,struct
+          now=dt.datetime.now(dt.timezone.utc)
+          for age in (1,0):
+              t=now-dt.timedelta(days=age)
+              u=f'https://datafeed.dukascopy.com/datafeed/XAUUSD/{t.year}/{t.month-1:02}/{t.day:02}/BID_candles_min_1.bi5'
+              a=lzma.decompress(ur.urlopen(u,timeout=20).read())
+              print(now,t.date(),len(a)//24,struct.unpack('>5If',a[-24:]))
+          PY
