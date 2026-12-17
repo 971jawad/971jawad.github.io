@@ -3,16 +3,47 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['.github/workflows/nq-paper.yml','nq-paper/*.py']
+    paths: ['.github/workflows/nq-paper.yml','nq-paper/*.py','nq-paper/sessions.json']
+  schedule:
+    - cron: '7,27,47 12-21 * * 1-5'
+    - cron: '7 22 * * 1-5'
 permissions:
-  contents: read
+  contents: write
+concurrency:
+  group: nasdaq-paper-single-writer
+  cancel-in-progress: false
+defaults:
+  run:
+    working-directory: nq-paper
 jobs:
-  verify:
+  monitor:
+    if: github.ref == 'refs/heads/main' && github.repository == '971jawad/971jawad.github.io'
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 310
+    outputs:
+      resume: ${{ steps.update.outputs.resume }}
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
           sparse-checkout: nq-paper
-      - run: python3 nq-paper/feed.py
+      - run: python3 -m unittest -v
+      - name: Sample feeds and commit paper checkpoints
+        id: update
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -u worker.py
+  afternoon:
+    needs: monitor
+    if: always() && needs.monitor.outputs.resume == 'yes'
+    runs-on: ubuntu-latest
+    timeout-minutes: 255
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: nq-paper
+      - name: Resume from the committed checkpoint through the delayed close
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 -u worker.py
