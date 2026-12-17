@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gold | Forward paper trial</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0b1116;color:#edf3f3;font:15px/1.55 system-ui,sans-serif;--gold:#eac688;--dim:#9eb0bc;--line:#293541;--mint:#78dbbf;font-variant-numeric:tabular-nums}
+main{max-width:1140px;margin:auto;padding:28px 5% 56px}header,.row,footer{display:flex;align-items:center;justify-content:space-between;gap:18px;flex-wrap:wrap}header,footer{padding:14px 0;border-bottom:1px solid var(--line)}small,.lab,th{font:600 11px/1.6 ui-monospace,monospace;text-transform:uppercase;letter-spacing:1.3px;color:var(--dim)}
+header strong,.gold,a{color:var(--gold)}a{text-underline-offset:4px}h1{font-size:clamp(31px,5vw,56px);font-weight:540;letter-spacing:-.05em;line-height:1.1;margin:8px 0}h2{font-size:20px;font-weight:550;margin:0 0 12px}p{margin:8px 0;color:var(--dim)}.hero{padding:32px 0}.quote{min-width:245px}.quote strong{display:block;font-size:34px;font-weight:500}
+.panel{background:#111b23;border:1px solid var(--line);border-radius:15px;padding:20px;margin:14px 0}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 15px}button{font:inherit;border:1px solid var(--line);color:#c0cdd4;background:transparent;padding:9px 17px;border-radius:25px;cursor:pointer}button.on{color:#081014;background:var(--gold);border-color:transparent;font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px;margin:20px 0 6px}.grid b{font-weight:500;display:block;font-size:clamp(19px,2.6vw,27px)}.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;white-space:nowrap;text-align:left}td,th{padding:12px;border-bottom:1px solid var(--line);text-align:right}td:first-child,th:first-child{text-align:left;padding-left:0}td{font-size:14px}.ok{color:var(--mint)}.warn{color:#f1ac80}.note{font-size:13px}#alert{border-left:3px solid var(--gold);padding:0 14px}summary{cursor:pointer;color:var(--gold)}svg{width:100%;height:96px}footer{font-size:13px}#position{overflow-wrap:anywhere} @media(max-width:700px){.grid{grid-template-columns:1fr 1fr}.panel{padding:14px}.hero{padding:20px 0}button{font-size:13px;padding:8px 12px}}
+</style></head>
+<body><main>
+<header><strong>AU &nbsp; / &nbsp; XAUUSD</strong><small>Paper only &nbsp;·&nbsp; No broker connection</small></header>
+<div class="row hero"><div><div class="lab">Forward trial &nbsp; / &nbsp; Gold</div><h1>Trend + Triple</h1><p>One opportunity per weekday · Both directions</p></div><div class="quote"><div class="lab">Indicative spot · USD / oz</div><strong id="spot">—</strong><div class="note" id="qt">Checking quote…</div></div></div>
+<div id="alert" role="status">Checking GitHub ledger…</div>
+<p class="note" id="meta"></p>
+<div class="panel">
+<div class="tabs"><button class="on" id="live">Fresh quotes</button><button id="replay">Delayed 5m replay</button></div>
+<p id="desc"></p><div class="grid" id="metrics"></div>
+<div id="graph"></div><p id="position"></p>
+</div>
+<div class="panel"><h2>Signals and fills</h2><div class="scroll" id="signals"></div></div>
+<div class="panel"><h2>Closed trades</h2><div class="scroll" id="closed"></div></div>
+<div class="panel"><h2>Decision log</h2><p class="note">Buy and sell forecasts in model risk units. Each row uses only completed bars available up to its decision time.</p><div class="scroll" id="log"></div></div>
+<details class="panel"><summary>Trading rules, timing and limitations</summary>
+<p>Each book starts with a separate simulated $100,000. Never add their returns. A position risks up to 0.25% at its initial stop before costs, capped at 1× notional. Modeled friction is 0.04% per side. Gaps, polling and costs can make actual simulated losses larger.</p>
+<p>Trend takes the first positive leading forecast in five session windows, subject to the path and cost screens. Its stop is two hourly ATR. Strong winners can run with a breakeven stop and trail. Triple sells at the 13:00 UTC decision only when an earlier sell proposal, a bullish middle-third setup and the hourly model agree. Its stop is one ATR and its deadline is 16:00 UTC.</p>
+<p>The live spot display refreshes approximately every 30 seconds while open. GitHub Actions runs separately, nominally every five minutes during active hours. Delays and missed polls are possible. Dukascopy publishes intraday tick files after the hour closes, so signals may arrive late. The original models were trained on a different feed. The quote book observes stops at sampled prices only. The bar comparison uses delayed bid candles. Neither book establishes a future return.</p>
+<p id="hash" class="note"></p></details>
+<footer><a href="https://github.com/971jawad/971jawad.github.io/actions/workflows/gold-paper.yml">GitHub runs ↗</a><a href="https://raw.githubusercontent.com/971jawad/971jawad.github.io/gold-ledger/ledger.json">Full ledger JSON ↗</a><a href="https://github.com/971jawad/971jawad.github.io/tree/main/gold-paper">Rules and source ↗</a></footer>
+</main><script src="app.js"></script></body></html>
