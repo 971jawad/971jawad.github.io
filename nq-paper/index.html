@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0a1015">
+<title>Nasdaq breakout · Paper desk</title>
+<link rel="icon" href="mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="desk.css">
+<script defer src="desk.js"></script>
+</head>
+<body>
+<header><div class="wrap bar">
+  <div class="brand"><img src="mark.svg" alt="" width="34" height="34">Paper desk</div>
+  <div class="headlinks"><span id="clock"></span><a href="https://github.com/971jawad/971jawad.github.io/actions/workflows/nq-paper.yml" target="_blank" rel="noopener">GitHub Actions <span><svg viewBox="0 0 14 14" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2 12 12 2M3 2h9v9"/></svg></span></a></div>
+</div></header>
+<main class="wrap">
+  <div class="headline">
+    <div><div class="eyebrow">INTRADAY &nbsp; / &nbsp; FORWARD TEST</div><h1>Nasdaq breakout</h1></div>
+    <div class="switch" aria-label="Paper account" role="group">
+      <button id="qqq" aria-pressed="true">QQQ <small>Live proxy</small></button>
+      <button id="nq" aria-pressed="false">NQ <small>Delayed</small></button>
+    </div>
+  </div>
+  <div id="alert" hidden role="alert"></div>
+  <section class="panel strip" aria-label="Paper account summary">
+    <div><label>Realized equity</label><strong id="value">—</strong><small id="initial">Simulated USD</small></div>
+    <div><label>Net P&amp;L</label><strong id="pnl">—</strong><small id="change">After costs</small></div>
+    <div><label>Max drawdown</label><strong id="drawdown">—</strong><small>On closed trades</small></div>
+    <div><label>Closed trades</label><strong id="total">—</strong><small id="wins">Awaiting fills</small></div>
+    <div><label>Position</label><strong id="position">—</strong><small id="exposure">25% target exposure</small></div>
+  </section>
+  <div class="columns">
+    <section class="panel plot">
+      <div class="row"><h2 id="chartTitle">Prior NQ study</h2>
+        <div class="ranges" role="group" aria-label="Chart selection">
+          <button id="forward" aria-pressed="false" disabled>Forward</button>
+          <button id="history" aria-pressed="true">History</button>
+        </div>
+      </div>
+      <p id="subtitle">Historical returns only · Excluded from paper equity</p>
+      <div id="key"></div>
+      <div id="chart"><canvas id="lines" role="img" aria-label="Cumulative percentage returns by session"></canvas><div id="hover" hidden></div></div>
+      <div class="footline" id="note">Loading study…</div>
+    </section>
+    <section class="panel detail">
+      <div class="row"><h2>Session monitor</h2><span role="status" class="pill" id="status">Checking</span></div>
+      <div class="date" id="date">New York time</div>
+      <div class="moment" id="moment">—</div>
+      <div class="steps" id="steps" aria-hidden="true"></div>
+      <div class="bounds"><span>10:00</span><span>15:30 ET</span></div>
+      <dl>
+        <div><dt id="bandName">Opening threshold</dt><dd id="band">—</dd></div>
+        <div><dt>Lookback</dt><dd id="warm">—</dd></div>
+        <div><dt>Feed lag at sample</dt><dd id="lag">—</dd></div>
+        <div><dt>Last checkpoint</dt><dd id="updated">—</dd></div>
+      </dl>
+      <div class="feed" id="feed">Waiting for the ledger.</div>
+    </section>
+  </div>
+  <section class="panel log">
+    <div class="row"><div class="logname"><h2>Session ledger</h2><span id="bookname"></span></div>
+      <button class="export" id="csv" disabled><svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M10 2v11m-4-4 4 4 4-4M3 13v4h14v-4"/></svg>CSV</button></div>
+    <div class="tablewrap">
+      <table><thead><tr><th>Session</th><th>Status</th><th>Side</th><th>Signal ET</th><th>Entry</th><th>Exit</th><th>Net return</th><th>P&amp;L</th></tr></thead><tbody id="body"></tbody></table>
+    </div>
+    <div id="empty">Connecting to the paper ledger…</div>
+    <button id="more" hidden>Show earlier sessions</button>
+    <div id="split" hidden></div>
+  </section>
+  <details class="panel">
+    <summary>How this paper test works</summary>
+    <div class="rules">
+      <div><h3>Signal</h3><p>Each book uses its own prices. Every half hour from 10:00 to 15:30 ET, compare the move since 09:30 with the mean absolute move at that time over 14 prior full sessions. The first move beyond the band sets direction. Take at most one trade per book each day.</p></div>
+      <div><h3>QQQ · live proxy</h3><p>The ETF tracks the Nasdaq-100. It can differ from futures. After a one-minute wait, use the first observed quote in the entry minute, up to 30 seconds old. Missed entries stay missed. Exit at 15:58 ET. A recovered exit is explicitly marked. Cost is 1.5 basis points per side.</p></div>
+      <div><h3>NQ · delayed replay</h3><p>The public futures feed typically runs 10 minutes behind. Replay the next minute’s opening print after the one-minute wait, then the 15:58 open or 15:59 fallback. Deduct 1.5 index points round trip. Contract rolls and executable prices can differ.</p></div>
+      <div><h3>Accounting</h3><p>Each book starts at $100,000 and risks market moves on 25% of equity with fractional sizing. Cash earns zero. Only closed trades change the figures above. The historical study uses separate data and a cash benchmark. It did not establish alpha after multiple testing.</p></div>
+    </div>
+  </details>
+  <footer><div>Paper simulation only · No broker connection<br>Yahoo Finance indications · GitHub schedules and feeds can be delayed or interrupted.</div>
+    <div><a href="https://github.com/971jawad/971jawad.github.io/tree/main/nq-paper">Rules &amp; code <svg viewBox="0 0 14 14" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2 12 12 2M3 2h9v9"/></svg></a><a href="https://github.com/971jawad/971jawad.github.io/commits/nq-ledger/">Audit trail <svg viewBox="0 0 14 14" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2 12 12 2M3 2h9v9"/></svg></a></div>
+  </footer>
+</main>
+</body>
+</html>
