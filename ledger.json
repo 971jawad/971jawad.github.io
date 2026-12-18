@@ -10,7 +10,8 @@
   "peak": 100000.0,
   "max_dd": 0.0,
   "daily": {
-   "2026-12-17": 100000.0
+   "2026-12-17": 100000.0,
+   "2026-12-18": 100000.0
   }
  },
  "replay": {
@@ -21,18 +22,32 @@
   "peak": 100000.0,
   "max_dd": 0.0,
   "daily": {
-   "2026-12-17": 100000.0
+   "2026-12-17": 100000.0,
+   "2026-12-18": 100000.0
   }
  },
- "sessions": [],
+ "sessions": [
+  {
+   "time": "2026-12-18T01:00:00Z",
+   "window": "Asia",
+   "buy": -0.004752029718961392,
+   "sell": -0.3784310138586242,
+   "atr": 15.700285714285656,
+   "processed": "2026-12-18T01:36:54Z",
+   "reason": "No positive lead"
+  }
+ ],
  "signals": [],
  "quote": {
-  "time": "2026-12-17T22:41:38Z",
-  "price": 3694.850098
+  "time": "2026-12-18T01:36:08Z",
+  "price": 3702.169922
  },
- "updates": 5,
- "day": null,
+ "updates": 6,
+ "day": "2026-12-18",
  "feed": "OK",
- "status": "Warm-up \u2022 awaiting first full UTC session",
- "asof": "2026-12-17T22:41:45Z"
+ "status": "Processed available bars",
+ "asof": "2026-12-18T01:36:54Z",
+ "first": null,
+ "bar_through": "2026-12-18T01:00:00Z",
+ "context": "2026-12-16"
 }
