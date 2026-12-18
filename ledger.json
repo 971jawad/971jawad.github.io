@@ -39,14 +39,14 @@
  ],
  "signals": [],
  "quote": {
-  "time": "2026-12-18T11:07:09Z",
-  "price": 3654.189941
+  "time": "2026-12-18T16:45:39Z",
+  "price": 3648.02002
  },
- "updates": 8,
+ "updates": 9,
  "day": "2026-12-18",
  "feed": "OK",
  "status": "Waiting for tick file",
- "asof": "2026-12-18T11:08:12Z",
+ "asof": "2026-12-18T16:47:30Z",
  "first": null,
  "bar_through": "2026-12-18T04:00:00Z",
  "context": "2026-12-16"
