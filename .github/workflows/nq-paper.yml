@@ -1,6 +1,12 @@
 name: Nasdaq paper tracker
 on:
   workflow_dispatch:
+  # Independent wake-ups if the Nasdaq cron fails to enqueue a run.
+  # Do not consume artifacts or checkout code from the triggering run.
+  workflow_run:
+    workflows: ['FVG paper ledger health', 'Gold forward paper']
+    branches: [main]
+    types: [completed]
   push:
     branches: [main]
     paths: ['.github/workflows/nq-paper.yml','nq-paper/*.py','nq-paper/sessions.json']
@@ -32,7 +38,10 @@ jobs:
         id: update
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python3 -u worker.py
+        run: |
+          event="$GITHUB_EVENT_NAME"
+          if [[ "$event" == workflow_run ]]; then event=schedule; fi
+          GITHUB_EVENT_NAME="$event" python3 -u worker.py
   afternoon:
     needs: monitor
     if: always() && needs.monitor.outputs.resume == 'yes'
@@ -46,4 +55,7 @@ jobs:
       - name: Resume from the committed checkpoint through the delayed close
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python3 -u worker.py
+        run: |
+          event="$GITHUB_EVENT_NAME"
+          if [[ "$event" == workflow_run ]]; then event=schedule; fi
+          GITHUB_EVENT_NAME="$event" python3 -u worker.py
