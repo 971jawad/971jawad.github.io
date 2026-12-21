@@ -6,6 +6,8 @@ on:
     paths: ['.github/workflows/gold-paper.yml', 'gold-paper/*.py', 'gold-paper/paths.cpp']
   schedule:
     - cron: '2-59/5 0-21 * * 1-5'
+    # A second offset gives GitHub another opportunity to admit the worker.
+    - cron: '4,19,34,49 0-21 * * 1-5'
     - cron: '27 22,23 * * 1-5'
 permissions:
   contents: write
@@ -16,7 +18,7 @@ jobs:
   poll:
     if: github.ref == 'refs/heads/main' && github.repository == '971jawad/971jawad.github.io'
     runs-on: ubuntu-latest
-    timeout-minutes: 9
+    timeout-minutes: 42
     defaults:
       run:
         working-directory: gold-paper
@@ -36,29 +38,42 @@ jobs:
           path: gold-paper/.bars
           key: gold-bars-v1-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: gold-bars-v1-
-      - name: Read existing books at a specific revision
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          gh api "repos/$GITHUB_REPOSITORY/contents/ledger.json?ref=gold-ledger" > "$RUNNER_TEMP/previous.json"
-          jq -r .content "$RUNNER_TEMP/previous.json" | base64 -d > ledger.json
-          test -s ledger.json
-      - name: Check execution rules and poll public market feeds
-        id: paper
+      - name: Install and verify the unchanged paper engine
         run: |
           python -m pip install --disable-pip-version-check --only-binary=:all: -q -r requirements.txt
           g++ -std=c++17 -O3 -fPIC -shared paths.cpp -o kernel.so
           python -m unittest -q
-          before=$(find .bars -name '*.csv' | wc -l)
-          python -u engine.py
-          jq '{asof,feed,quote,status,bar_through,updates}' ledger.json >> "$GITHUB_STEP_SUMMARY"
-          if [ "$(find .bars -name '*.csv' | wc -l)" -gt "$before" ]; then echo "changed=true" >> "$GITHUB_OUTPUT"; fi
-      - name: Persist both paper ledgers atomically without overwriting concurrent changes
+      - name: Poll and checkpoint the paper ledger
+        id: paper
         env:
           GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          EVENT_SCHEDULE: ${{ github.event.schedule }}
         run: |
-          jq -n --arg sha "$(jq -er .sha "$RUNNER_TEMP/previous.json")" --rawfile data ledger.json '{branch:"gold-ledger",message:"XAU/USD paper checkpoint",sha:$sha,content:($data|@base64)}' |
-            gh api -X PUT "repos/$GITHUB_REPOSITORY/contents/ledger.json" --input - --jq .commit.sha
+          set -euo pipefail
+          before=$(find .bars -name '*.csv' | wc -l)
+          attempts=1
+          # A scheduled worker covers multiple quote samples even if GitHub drops later cron events.
+          if [[ "$EVENT_NAME" == schedule && "$EVENT_SCHEDULE" != "27 22,23 * * 1-5" ]]; then
+            attempts=7
+          fi
+          revision="$RUNNER_TEMP/previous.json"
+          for ((i=1; i<=attempts; i++)); do
+            started=$(date +%s)
+            gh api "repos/$GITHUB_REPOSITORY/contents/ledger.json?ref=gold-ledger" > "$revision"
+            jq -er .content "$revision" | base64 -d > ledger.json
+            test -s ledger.json
+            python -u engine.py
+            jq -c '{asof,feed,quote,status,bar_through,updates}' ledger.json >> "$GITHUB_STEP_SUMMARY"
+            # Pin the read SHA. An unexpected concurrent write fails rather than resetting state.
+            jq -n --arg sha "$(jq -er .sha "$revision")" --rawfile data ledger.json '{branch:"gold-ledger",message:"XAU/USD paper checkpoint",sha:$sha,content:($data|@base64)}' |
+              gh api -X PUT "repos/$GITHUB_REPOSITORY/contents/ledger.json" --input - --jq .commit.sha
+            if (( i < attempts )); then
+              remaining=$((300 - ($(date +%s) - started)))
+              if (( remaining > 0 )); then sleep "$remaining"; fi
+            fi
+          done
+          if [ "$(find .bars -name '*.csv' | wc -l)" -gt "$before" ]; then echo "changed=true" >> "$GITHUB_OUTPUT"; fi
       - name: Warm historical indicators before first session
         if: github.event_name != 'schedule' || github.event.schedule == '27 22,23 * * 1-5'
         id: warm
