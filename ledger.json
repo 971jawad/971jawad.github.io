@@ -181,19 +181,28 @@
    "atr": 13.49549999999996,
    "processed": "2026-12-24T01:19:51Z",
    "reason": "No positive lead"
+  },
+  {
+   "time": "2026-12-24T08:00:00Z",
+   "window": "LondonOpen",
+   "buy": -1.071632895398613,
+   "sell": -0.695055134613259,
+   "atr": 12.164071428571333,
+   "processed": "2026-12-24T12:51:10Z",
+   "reason": "No positive lead"
   }
  ],
  "signals": [],
  "quote": {
-  "time": "2026-12-24T07:57:09Z",
-  "price": 3656.209961
+  "time": "2026-12-24T12:50:40Z",
+  "price": 3637.23999
  },
- "updates": 158,
+ "updates": 159,
  "day": "2026-12-24",
  "feed": "OK",
- "status": "Processed available bars",
- "asof": "2026-12-24T07:57:33Z",
+ "status": "Waiting for tick file",
+ "asof": "2026-12-24T12:51:10Z",
  "first": null,
- "bar_through": "2026-12-24T07:00:00Z",
- "context": "2026-12-22"
+ "bar_through": "2026-12-24T09:00:00Z",
+ "context": "2026-12-23"
 }
