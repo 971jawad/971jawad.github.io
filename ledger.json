@@ -223,14 +223,14 @@
  ],
  "signals": [],
  "quote": {
-  "time": "2026-12-25T00:56:11Z",
+  "time": "2026-12-25T01:01:11Z",
   "price": 3636.98999
  },
- "updates": 198,
+ "updates": 199,
  "day": "2026-12-25",
  "feed": "OK",
- "status": "Waiting for first hour",
- "asof": "2026-12-25T00:56:15Z",
+ "status": "Waiting for tick file",
+ "asof": "2026-12-25T01:01:16Z",
  "first": null,
  "bar_through": "2026-12-24T15:00:00Z",
  "context": "2026-12-23"
