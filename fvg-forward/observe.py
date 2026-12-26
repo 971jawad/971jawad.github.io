@@ -1,0 +1,148 @@
+"""Execution transport for the existing forward ledger. No order endpoints."""
+import concurrent.futures as cf
+import copy
+from datetime import datetime
+import hashlib
+import json
+import math
+import os
+from pathlib import Path
+import time
+from urllib.request import Request, urlopen
+
+import trader as f
+
+MAX_AGE = 90
+GRACE = 60
+FROZEN = 'a22c4eb879861cffd42c9002c943f7d743ccc12320895e0a6f3524b1bf4872c3'
+VERSION = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
+BAR = f.Q
+
+def public(url):
+    with urlopen(Request(url,headers={'User-Agent':'Mozilla/5.0'}),timeout=7) as r:
+        return json.load(r)
+
+def quote(name):
+    if name == 'Bitcoin':
+        tick = public('https://api.exchange.coinbase.com/products/BTC-USD/ticker')
+        dt = datetime.fromisoformat(tick['time'].replace('Z','+00:00'))
+        if not dt.tzinfo: raise ValueError('untimed tick')
+        return int(dt.timestamp()),float(tick['price']),'Coinbase BTC-USD'
+    symbol = f.MARKETS[name][0]
+    for server in ['query1','query2']:
+        try:
+            obj=public(f'https://{server}.finance.yahoo.com/v8/finance/chart/{symbol}?interval=1m&range=1d&includePrePost=true')
+            meta=obj['chart']['result'][0]['meta']
+            if meta['symbol'] != symbol: raise ValueError('symbol')
+            return int(meta['regularMarketTime']),float(meta['regularMarketPrice']),'Yahoo '+symbol
+        except Exception as exc: error=exc
+    raise error
+
+def consume(m,name,tick,now):
+    # Marking and both entries and exits use only strictly advancing observations.
+    f.sample(m,name,None,now)
+    m['attempt']=now
+    if tick is None:
+        m['quality']='Unavailable'
+        return
+    ts,price,source=tick
+    if ts<=0 or ts>now or not math.isfinite(price) or price<=0:
+        m['quality']='Invalid timestamp or price'
+        return
+    prev=m['quote']
+    if prev and ts<=prev['time']:
+        m['quality']='No new quote' if now-prev['time']<=MAX_AGE else 'Delayed or closed'
+        return
+    m['source']=source
+    if now-ts>MAX_AGE:
+        m['quality']='Delayed or closed'
+        m['quote']=dict(time=ts,price=price)
+        return
+    m['quality']='Fresh'
+    m['samples']=m.get('samples',0)+1
+    m['received']=now
+    b=m['book']
+    old=b['position']
+    f.sample(m,name,(ts,price),now)
+    if not old and b['position']:
+        b['position'].update(observed=now,entry_source=source)
+    elif old and not b['position']:
+        b['trades'][-1].update(exit_observed=now,exit_source=source)
+
+def bars(m,name,data,now,start):
+    rows,last=data
+    # An early bar requires independent evidence in this same chart response
+    # that provider time is already past its close. Otherwise retain v1's delay.
+    watermark=now-1200
+    if last and 0<last[0]<=now:
+        watermark=max(watermark,min(now,last[0])-GRACE)
+    safe={t:v for t,v in rows.items() if t+BAR<=watermark}
+    if m.get('through') and (not safe or max(safe)+BAR<m['through']):
+        raise ValueError('regressed history')
+    # Single-threaded state updates. The original strategy and verification
+    # functions remain unchanged. This adapter supplies the publication buffer.
+    original=f.LAG
+    try:
+        f.LAG=GRACE
+        f.process(m,name,safe,None,now,start)
+    finally:
+        f.LAG=original
+    m['bars_checked']=now
+    m['chart_time']=last[0] if last else None
+
+def due(m,now):
+    if not m.get('bars_checked'):return True
+    boundary=(now-GRACE)//BAR*BAR
+    if (m.get('through') or 0)>=boundary:return False
+    wait=300 if now-(m.get('through') or 0)>2*f.H else 55
+    return now-m['bars_checked']>=wait
+
+def event(state):
+    return [(len(m['signals']),m['counts']['tests'],m['counts']['gaps'],
+             tuple((len(m[k]['trades']),bool(m[k]['position'])) for k in ('book','replay')),
+             m['signals'][-1]['live'] if m['signals'] else None) for m in state['markets'].values()]
+
+def cycle(path,force=False):
+    state=json.loads(path.read_text())
+    f.verify(state)
+    now=int(time.time())
+    if f.RULE!=FROZEN or state['asof']>now:raise ValueError('policy or clock mismatch')
+    if state.get('transport',{}).get('digest')!=VERSION:
+        state['transport']=dict(since=now,digest=VERSION,quote_age_limit=MAX_AGE,bar_grace=GRACE)
+    before=event(state)
+    markets=state['markets']
+    with cf.ThreadPoolExecutor(8) as pool:
+        requests={n:pool.submit(f.fetch,n) for n,m in markets.items() if force or due(m,now)}
+        prices={n:pool.submit(quote,n) for n in markets}
+        # Get quotes first to minimize latency for already open positions.
+        for job in cf.as_completed(prices.values()):
+            name=next(n for n,v in prices.items() if v is job)
+            try:tick=job.result()
+            except Exception as exc:
+                print(name,'quote',type(exc).__name__);tick=None
+            consume(markets[name],name,tick,int(time.time()))
+        for name,job in requests.items():
+            m=copy.deepcopy(markets[name])
+            try:data=job.result()
+            except Exception as exc:
+                markets[name]['status']='Feed unavailable • '+type(exc).__name__
+                continue
+            try:
+                bars(m,name,data,int(time.time()),state['start'])
+                markets[name]=m
+            except ValueError as exc:
+                markets[name]['status']='Feed unavailable • '+str(exc)[:45]
+    state['runs']+=1
+    state['asof']=int(time.time())
+    f.verify(state)
+    tmp=path.with_suffix('.tmp')
+    tmp.write_text(json.dumps(state,separators=(',',':'),allow_nan=False)+'\n')
+    os.replace(tmp,path)
+    for n,m in markets.items():
+        print(n,m['quality'],m['quote']['time'] if m['quote'] else '-',m['status'],m['counts']['signals'])
+    return before!=event(state)
+
+if __name__=='__main__':
+    import sys
+    changed=cycle(Path('ledger.json'),'--initial' in sys.argv)
+    if changed:Path('activity.flag').touch()

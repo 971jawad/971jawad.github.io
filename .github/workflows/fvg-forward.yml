@@ -1,9 +1,14 @@
 name: FVG forward paper
 on:
   workflow_dispatch:
+    inputs:
+      extended:
+        description: 'Observe the markets for 45 minutes'
+        type: boolean
+        default: false
   push:
     branches: [main]
-    paths: ['.github/workflows/fvg-forward.yml','fvg-forward/trader.py','fvg-forward/test_trader.py','fvg-forward/poll.sh']
+    paths: ['.github/workflows/fvg-forward.yml','fvg-forward/trader.py','fvg-forward/test_trader.py','fvg-forward/poll.sh','fvg-forward/observe.py','fvg-forward/test_observe.py']
   schedule:
     - cron: '7,22,37,52 * * * *'
 permissions:
@@ -15,7 +20,7 @@ jobs:
   poll:
     if: github.ref == 'refs/heads/main' && github.repository == '971jawad/971jawad.github.io'
     runs-on: ubuntu-latest
-    timeout-minutes: 22
+    timeout-minutes: 54
     defaults:
       run:
         working-directory: fvg-forward
@@ -30,5 +35,6 @@ jobs:
       - name: Poll public data and checkpoint paper trades
         env:
           GH_TOKEN: ${{ github.token }}
-          PASSES: ${{ github.event_name == 'schedule' && '3' || '1' }}
+          EVENT: ${{ github.event_name }}
+          EXTENDED: ${{ inputs.extended }}
         run: bash poll.sh
