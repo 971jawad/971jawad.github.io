@@ -1,0 +1,34 @@
+name: FVG forward paper
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/fvg-forward.yml','fvg-forward/trader.py','fvg-forward/test_trader.py','fvg-forward/poll.sh']
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+permissions:
+  contents: write
+concurrency:
+  group: independent-fvg-forward-v1
+  cancel-in-progress: false
+jobs:
+  poll:
+    if: github.ref == 'refs/heads/main' && github.repository == '971jawad/971jawad.github.io'
+    runs-on: ubuntu-latest
+    timeout-minutes: 22
+    defaults:
+      run:
+        working-directory: fvg-forward
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          sparse-checkout: fvg-forward
+          persist-credentials: false
+      - name: Verify policy behavior
+        run: python3 -m unittest -v
+      - name: Poll public data and checkpoint paper trades
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PASSES: ${{ github.event_name == 'schedule' && '3' || '1' }}
+        run: bash poll.sh
