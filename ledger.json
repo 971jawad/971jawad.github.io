@@ -227,14 +227,14 @@
  ],
  "signals": [],
  "quote": {
-  "time": "2026-12-28T14:29:52Z",
-  "price": 3592.090088
+  "time": "2026-12-28T14:34:51Z",
+  "price": 3588.830078
  },
- "updates": 275,
+ "updates": 276,
  "day": "2026-12-28",
  "feed": "OK",
  "status": "Waiting for complete data",
- "asof": "2026-12-28T14:30:45Z",
+ "asof": "2026-12-28T14:35:37Z",
  "first": null,
  "bar_through": "2026-12-28T14:00:00Z",
  "context": "2026-12-23"
