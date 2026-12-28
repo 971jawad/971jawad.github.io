@@ -11,6 +11,7 @@ import time
 from urllib.request import Request, urlopen
 
 import trader as f
+import lagged
 
 MAX_AGE = 90
 GRACE = 60
@@ -29,13 +30,22 @@ def quote(name):
         if not dt.tzinfo: raise ValueError('untimed tick')
         return int(dt.timestamp()),float(tick['price']),'Coinbase BTC-USD'
     symbol = f.MARKETS[name][0]
+    best = None
     for server in ['query1','query2']:
         try:
             obj=public(f'https://{server}.finance.yahoo.com/v8/finance/chart/{symbol}?interval=1m&range=1d&includePrePost=true')
             meta=obj['chart']['result'][0]['meta']
             if meta['symbol'] != symbol: raise ValueError('symbol')
-            return int(meta['regularMarketTime']),float(meta['regularMarketPrice']),'Yahoo '+symbol
+            ts=int(meta['regularMarketTime'])
+            px=float(meta['regularMarketPrice'])
+            if not (0<ts<=time.time() and 0<px and math.isfinite(px)):
+                raise ValueError('invalid tick')
+            if not best or ts>best[0]:
+                best=(ts,px,'Yahoo '+symbol)
+            if name!='EUR/USD' or time.time()-ts<=MAX_AGE:
+                return best
         except Exception as exc: error=exc
+    if best:return best
     raise error
 
 def consume(m,name,tick,now):
@@ -99,7 +109,7 @@ def due(m,now):
 
 def event(state):
     return [(len(m['signals']),m['counts']['tests'],m['counts']['gaps'],
-             tuple((len(m[k]['trades']),bool(m[k]['position'])) for k in ('book','replay')),
+             tuple((len(m[k]['trades']),bool(m[k]['position'])) for k in ('book','replay','lagged') if k in m),
              m['signals'][-1]['live'] if m['signals'] else None) for m in state['markets'].values()]
 
 def cycle(path,force=False):
@@ -108,7 +118,10 @@ def cycle(path,force=False):
     now=int(time.time())
     if f.RULE!=FROZEN or state['asof']>now:raise ValueError('policy or clock mismatch')
     if state.get('transport',{}).get('digest')!=VERSION:
+        if 'transport' in state:
+            state.setdefault('transport_history',[]).append(state['transport'])
         state['transport']=dict(since=now,digest=VERSION,quote_age_limit=MAX_AGE,bar_grace=GRACE)
+    lagged.initialize(state,now)
     before=event(state)
     markets=state['markets']
     with cf.ThreadPoolExecutor(8) as pool:
@@ -120,7 +133,9 @@ def cycle(path,force=False):
             try:tick=job.result()
             except Exception as exc:
                 print(name,'quote',type(exc).__name__);tick=None
-            consume(markets[name],name,tick,int(time.time()))
+            received=int(time.time())
+            consume(markets[name],name,tick,received)
+            lagged.observe(markets[name],name,tick,received,state['lagged_since'])
         for name,job in requests.items():
             m=copy.deepcopy(markets[name])
             try:data=job.result()
@@ -129,12 +144,15 @@ def cycle(path,force=False):
                 continue
             try:
                 bars(m,name,data,int(time.time()),state['start'])
+                if name in lagged.NAMES:
+                    lagged.register(m,state['lagged_since'],int(time.time()))
                 markets[name]=m
             except ValueError as exc:
                 markets[name]['status']='Feed unavailable • '+str(exc)[:45]
     state['runs']+=1
     state['asof']=int(time.time())
     f.verify(state)
+    lagged.verify(state)
     tmp=path.with_suffix('.tmp')
     tmp.write_text(json.dumps(state,separators=(',',':'),allow_nan=False)+'\n')
     os.replace(tmp,path)

@@ -3,12 +3,12 @@ on:
   workflow_dispatch:
     inputs:
       extended:
-        description: 'Observe the markets for 45 minutes'
+        description: 'Observe the markets for up to five hours'
         type: boolean
         default: false
   push:
     branches: [main]
-    paths: ['.github/workflows/fvg-forward.yml','fvg-forward/trader.py','fvg-forward/test_trader.py','fvg-forward/poll.sh','fvg-forward/observe.py','fvg-forward/test_observe.py']
+    paths: ['.github/workflows/fvg-forward.yml','fvg-forward/trader.py','fvg-forward/test_trader.py','fvg-forward/poll.sh','fvg-forward/observe.py','fvg-forward/test_observe.py','fvg-forward/lagged.py','fvg-forward/test_lagged.py']
   schedule:
     - cron: '7,22,37,52 * * * *'
 permissions:
@@ -20,7 +20,7 @@ jobs:
   poll:
     if: github.ref == 'refs/heads/main' && github.repository == '971jawad/971jawad.github.io'
     runs-on: ubuntu-latest
-    timeout-minutes: 54
+    timeout-minutes: 325
     defaults:
       run:
         working-directory: fvg-forward
@@ -31,7 +31,10 @@ jobs:
           sparse-checkout: fvg-forward
           persist-credentials: false
       - name: Verify policy behavior
-        run: python3 -m unittest -v
+        run: |
+          python3 -m unittest -v
+          node --check desk.js
+          bash -n poll.sh
       - name: Poll public data and checkpoint paper trades
         env:
           GH_TOKEN: ${{ github.token }}

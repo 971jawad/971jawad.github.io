@@ -1,6 +1,6 @@
 #!/bin/bash
 set -euo pipefail
-# One job owns both paper books. All writes require the exact prior blob.
+# One job owns all paper books. All writes require the exact prior blob.
 gh api "repos/$GITHUB_REPOSITORY/contents/ledger.json?ref=fvg-forward-ledger" > "$RUNNER_TEMP/prior.json"
 sha=$(jq -er .sha "$RUNNER_TEMP/prior.json")
 jq -er .content "$RUNNER_TEMP/prior.json" | base64 --decode > ledger.json
@@ -9,8 +9,8 @@ last=0
 step=0
 start=$SECONDS
 duration=0
-if [[ "$EVENT" == schedule ]]; then duration=2700; fi
-if [[ "$EVENT" == workflow_dispatch && "${EXTENDED:-false}" == true ]]; then duration=2700; fi
+if [[ "$EVENT" == schedule || "$EVENT" == push ]]; then duration=18000; fi
+if [[ "$EVENT" == workflow_dispatch && "${EXTENDED:-false}" == true ]]; then duration=18000; fi
 while true; do
   rm -f activity.flag
   args=()
@@ -26,7 +26,7 @@ while true; do
     last=$SECONDS
   fi
   if [[ "$final" == true ]]; then break; fi
-  if (( duration==0 )) || jq -e 'any(.markets[]; .book.position != null or any(.signals[]; .live=="pending"))' ledger.json >/dev/null; then
+  if (( duration==0 )) || jq -e 'any(.markets[]; .book.position != null or .lagged.position != null or any(.signals[]; .live=="pending" or .lagged=="pending"))' ledger.json >/dev/null; then
     sleep 15
   else
     sleep 60
