@@ -303,14 +303,14 @@
  ],
  "signals": [],
  "quote": {
-  "time": "2026-12-30T13:56:25Z",
-  "price": 3538.879883
+  "time": "2026-12-30T14:01:25Z",
+  "price": 3536.22998
  },
- "updates": 367,
+ "updates": 368,
  "day": "2026-12-30",
  "feed": "OK",
- "status": "Processed available bars",
- "asof": "2026-12-30T13:56:35Z",
+ "status": "Waiting for tick file",
+ "asof": "2026-12-30T14:01:51Z",
  "first": null,
  "bar_through": "2026-12-30T13:00:00Z",
  "context": "2026-12-29"
