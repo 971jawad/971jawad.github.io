@@ -14,7 +14,7 @@ header strong,.gold,a{color:var(--gold)}a{text-underline-offset:4px}h1{font-size
 <header><strong>AU &nbsp; / &nbsp; XAUUSD</strong><small>Paper only &nbsp;·&nbsp; No broker connection</small></header>
 <div class="row hero"><div><div class="lab">Forward trial &nbsp; / &nbsp; Gold</div><h1>Trend + Triple</h1><p>One opportunity per weekday · Both directions</p></div><div class="quote"><div class="lab">Indicative spot · USD / oz</div><strong id="spot">—</strong><div class="note" id="qt">Checking quote…</div></div></div>
 <div id="alert" role="status">Checking GitHub ledger…</div>
-<p class="note" id="meta"></p>
+<p class="note" id="meta"></p><p class="note" id="why"></p>
 <div class="panel">
 <div class="tabs"><button class="on" id="live">Fresh quotes</button><button id="replay">Delayed 5m replay</button></div>
 <p id="desc"></p><div class="grid" id="metrics"></div>
@@ -29,4 +29,4 @@ header strong,.gold,a{color:var(--gold)}a{text-underline-offset:4px}h1{font-size
 <p>The live spot display refreshes approximately every 30 seconds while open. GitHub Actions runs separately, nominally every five minutes during active hours. Delays and missed polls are possible. Dukascopy publishes intraday tick files after the hour closes, so signals may arrive late. The original models were trained on a different feed. The quote book observes stops at sampled prices only. The bar comparison uses delayed bid candles. Neither book establishes a future return.</p>
 <p id="hash" class="note"></p></details>
 <footer><a href="https://github.com/971jawad/971jawad.github.io/actions/workflows/gold-paper.yml">GitHub runs ↗</a><a href="https://raw.githubusercontent.com/971jawad/971jawad.github.io/gold-ledger/ledger.json">Full ledger JSON ↗</a><a href="https://github.com/971jawad/971jawad.github.io/tree/main/gold-paper">Rules and source ↗</a></footer>
-</main><script src="app.js"></script></body></html>
+</main><script src="app.js?v=2"></script></body></html>

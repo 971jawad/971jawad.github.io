@@ -28,7 +28,14 @@ function render(){
  const s=state,b=s[book],p=b.position,tr=b.closed,n=tr.length;
  if(s.quote)quote(s.quote.time,s.quote.price);
  const stale=Date.now()-Date.parse(s.asof)>1800000;
- el('alert').textContent=s.asof?(stale?'Delayed heartbeat · ':'')+s.status+' · '+s.feed:'Waiting for the first GitHub checkpoint';
+ const waiting=s.status==='Waiting for tick file';
+ const status=waiting?'Waiting for missing Dukascopy tick data. New decisions need complete bars.':s.status;
+ el('alert').textContent=s.asof?(stale?'Delayed heartbeat · ':'')+status+' · Spot quote '+s.feed:'Waiting for the first GitHub checkpoint';
+ el('alert').className=(waiting||stale||s.feed!=='OK')?'warn':'';
+ const reasons=new Map();
+ for(const d of s.sessions)reasons.set(d.reason,(reasons.get(d.reason)||0)+1);
+ el('why').textContent=s.sessions.length+' decisions · '+s.signals.length+' qualifying signals. '+[...reasons].map(([k,n])=>k+' ('+n+')').join(' · ');
+
  el('meta').textContent='Start '+dt(s.start)+'  ·  Last run '+dt(s.asof)+'  ·  Bars through '+dt(s.bar_through)+'  ·  '+s.updates+' checks';
  let gains=tr.reduce((a,t)=>a+Math.max(0,t.net),0),losses=tr.reduce((a,t)=>a+Math.max(0,-t.net),0);
  const m=[['Equity',usd(b.equity)],['Net return',pct(b.equity/1e5-1)],['Max drawdown',pct(b.max_dd)],['Closed trades',n],['Balance',usd(b.balance)],['Win rate',n?pct(tr.filter(t=>t.net>0).length/n):'—'],['Profit factor',losses?(gains/losses).toFixed(2):'—'],['Net per trade',n?usd((b.balance-1e5)/n):'—']];
@@ -43,11 +50,37 @@ function render(){
  table('log',['Decision','Window','Buy','Sell','Outcome'],s.sessions.slice(-25).reverse().map(r=>[dt(r.time),r.window,r.buy.toFixed(3),r.sell.toFixed(3),r.reason]),'Waiting for the first eligible decision window.');
  el('hash').textContent='Policy SHA-256 · '+s.policy.slice(0,16)+'…'
 }
-async function ledger(){
- try{let r=await fetch('https://raw.githubusercontent.com/971jawad/971jawad.github.io/gold-ledger/ledger.json?v='+Math.floor(Date.now()/60000),{cache:'no-store'});
- if(!r.ok)throw Error();let v=await r.json();if(v.real_orders!==false)throw Error();
- if(!state||v.updates>=state.updates)state=v;render()
- }catch{el('alert').textContent='Ledger unavailable · displayed information may be stale'}
+async function readGold(url,api=false){
+ const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),10000);
+ try{
+  const r=await fetch(url,{signal:ctrl.signal,cache:'no-store',headers:api?{Accept:'application/vnd.github.raw+json'}:{}});
+  if(!r.ok)throw Error();
+  let v=await r.json();
+  if(v.encoding==='base64')v=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(v.content),c=>c.charCodeAt(0))));
+  if(v.real_orders!==false||!Array.isArray(v.sessions)||!Number.isInteger(v.updates))throw Error();
+  return v;
+ }finally{clearTimeout(timer)}
 }
+let lastBackup=0,loading=false;
+async function ledger(){
+ if(loading)return;
+ loading=true;
+ try{
+  let v;
+  try{v=await readGold('https://raw.githubusercontent.com/971jawad/971jawad.github.io/gold-ledger/ledger.json?v='+Math.floor(Date.now()/60000))}catch{}
+  if((!v||Date.now()-Date.parse(v.asof)>600000)&&Date.now()-lastBackup>180000){
+   lastBackup=Date.now();
+   try{
+    const alt=await readGold('https://api.github.com/repos/971jawad/971jawad.github.io/contents/ledger.json?ref=gold-ledger',true);
+    if(!v||alt.updates>v.updates)v=alt;
+   }catch{}
+  }
+  if(!v)throw Error();
+  if(!state||v.updates>=state.updates)state=v;
+  render()
+ }catch{el('alert').textContent='Ledger unavailable · displayed information may be stale'}
+ finally{loading=false}
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)ledger()});
 for(const id of ['live','replay'])el(id).onclick=()=>{book=id;render()};
 render();spot();ledger();setInterval(age,1000);setInterval(spot,30000);setInterval(ledger,60000)

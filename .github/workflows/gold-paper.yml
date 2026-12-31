@@ -1,6 +1,10 @@
 name: Gold forward paper
 on:
   workflow_dispatch:
+  workflow_run:
+    workflows: ['FVG paper ledger health']
+    types: [completed]
+    branches: [main]
   push:
     branches: [main]
     paths: ['.github/workflows/gold-paper.yml', 'gold-paper/*.py', 'gold-paper/paths.cpp']
@@ -16,35 +20,52 @@ concurrency:
   cancel-in-progress: false
 jobs:
   poll:
-    if: github.ref == 'refs/heads/main' && github.repository == '971jawad/971jawad.github.io'
+    if: >-
+      github.ref == 'refs/heads/main' && github.repository == '971jawad/971jawad.github.io' &&
+      (github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.head_repository.full_name == github.repository &&
+       github.event.workflow_run.head_branch == 'main' &&
+       github.event.workflow_run.event == 'schedule'))
     runs-on: ubuntu-latest
-    timeout-minutes: 42
+    timeout-minutes: 265
     defaults:
       run:
         working-directory: gold-paper
     steps:
+      - name: Check UTC monitoring hours
+        if: github.event_name == 'workflow_run'
+        run: |
+          if (( $(date -u +%u) > 5 || 10#$(date -u +%H) >= 22 )); then
+            echo "SKIP_POLL=yes" >> "$GITHUB_ENV"
+          fi
+        working-directory: .
       - uses: actions/checkout@v4
+        if: env.SKIP_POLL != 'yes' 
         with:
           ref: main
           persist-credentials: false
           sparse-checkout: gold-paper
       - uses: actions/setup-python@v5
+        if: env.SKIP_POLL != 'yes'
         with:
           python-version: '3.12'
           cache: pip
           cache-dependency-path: gold-paper/requirements.txt
       - uses: actions/cache/restore@v4
+        if: env.SKIP_POLL != 'yes'
         with:
           path: gold-paper/.bars
           key: gold-bars-v1-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: gold-bars-v1-
       - name: Install and verify the unchanged paper engine
+        if: env.SKIP_POLL != 'yes'
         run: |
           python -m pip install --disable-pip-version-check --only-binary=:all: -q -r requirements.txt
           g++ -std=c++17 -O3 -fPIC -shared paths.cpp -o kernel.so
           python -m unittest -q
       - name: Poll and checkpoint the paper ledger
         id: paper
+        if: env.SKIP_POLL != 'yes'
         env:
           GH_TOKEN: ${{ github.token }}
           EVENT_NAME: ${{ github.event_name }}
@@ -54,16 +75,17 @@ jobs:
           before=$(find .bars -name '*.csv' | wc -l)
           attempts=1
           # A scheduled worker covers multiple quote samples even if GitHub drops later cron events.
-          if [[ "$EVENT_NAME" == schedule && "$EVENT_SCHEDULE" != "27 22,23 * * 1-5" ]]; then
-            attempts=7
+          if [[ "$EVENT_NAME" != workflow_dispatch ]] && (( $(date -u +%u) <= 5 && 10#$(date -u +%H) < 22 )); then
+            attempts=48
           fi
           revision="$RUNNER_TEMP/previous.json"
           for ((i=1; i<=attempts; i++)); do
+            if (( i > 1 && (10#$(date -u +%H) >= 22 || $(date -u +%u) > 5) )); then break; fi
             started=$(date +%s)
             gh api "repos/$GITHUB_REPOSITORY/contents/ledger.json?ref=gold-ledger" > "$revision"
             jq -er .content "$revision" | base64 -d > ledger.json
             test -s ledger.json
-            python -u engine.py
+            env -u GH_TOKEN python -u engine.py
             jq -c '{asof,feed,quote,status,bar_through,updates}' ledger.json >> "$GITHUB_STEP_SUMMARY"
             # Pin the read SHA. An unexpected concurrent write fails rather than resetting state.
             jq -n --arg sha "$(jq -er .sha "$revision")" --rawfile data ledger.json '{branch:"gold-ledger",message:"XAU/USD paper checkpoint",sha:$sha,content:($data|@base64)}' |
@@ -75,7 +97,7 @@ jobs:
           done
           if [ "$(find .bars -name '*.csv' | wc -l)" -gt "$before" ]; then echo "changed=true" >> "$GITHUB_OUTPUT"; fi
       - name: Warm historical indicators before first session
-        if: github.event_name != 'schedule' || github.event.schedule == '27 22,23 * * 1-5'
+        if: env.SKIP_POLL != 'yes' && (github.event_name == 'workflow_dispatch' || github.event.schedule == '27 22,23 * * 1-5')
         id: warm
         run: |
           python -u warm.py
