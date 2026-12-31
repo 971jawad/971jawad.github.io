@@ -350,14 +350,14 @@
  ],
  "signals": [],
  "quote": {
-  "time": "2026-12-31T13:08:57Z",
-  "price": 3552.030029
+  "time": "2026-12-31T13:13:57Z",
+  "price": 3552.580078
  },
- "updates": 423,
+ "updates": 424,
  "day": "2026-12-31",
  "feed": "OK",
  "status": "Processed available bars",
- "asof": "2026-12-31T13:09:10Z",
+ "asof": "2026-12-31T13:13:59Z",
  "first": null,
  "bar_through": "2026-12-31T13:00:00Z",
  "context": "2026-12-30"
