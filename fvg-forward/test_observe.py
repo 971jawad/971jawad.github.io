@@ -49,3 +49,18 @@ class Observer(unittest.TestCase):
         o.consume(self.m,self.name,(self.t,80,'test'),self.t+110)
         self.assertIsNotNone(self.m['book']['position'])
         self.assertEqual(self.m['quality'],'Delayed or closed')
+
+class HealthRecovery(unittest.TestCase):
+    def test_futures_fallback_keeps_symbol(self):
+        def data(t):
+            return {'chart':{'result':[{'meta':{'symbol':'GC=F','regularMarketTime':t,'regularMarketPrice':3000}}]}}
+        with patch.object(o.time,'time',return_value=9000), patch.object(o,'public',side_effect=[data(7700),data(8399)]):
+            self.assertEqual(o.quote('Gold'),(8399,3000,'Yahoo GC=F'))
+    def test_annotation(self):
+        m=dict(signals=[dict(side=1,stop=100,detected=8000,lagged='invalid price')])
+        o.annotate(m,'lagged',(8005,99,'Yahoo NQ=F'),8610)
+        self.assertEqual(m['signals'][0]['lagged_check']['result'],'entry through stop')
+    def test_no_earlier_timestamp(self):
+        m=dict(signals=[dict(side=-1,stop=100,detected=8000,lagged='invalid price')])
+        o.annotate(m,'lagged',(7900,102,'Yahoo NQ=F'),8600)
+        self.assertNotIn('lagged_check',m['signals'][0])

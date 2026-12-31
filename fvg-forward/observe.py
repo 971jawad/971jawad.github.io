@@ -42,11 +42,25 @@ def quote(name):
                 raise ValueError('invalid tick')
             if not best or ts>best[0]:
                 best=(ts,px,'Yahoo '+symbol)
-            if name!='EUR/USD' or time.time()-ts<=MAX_AGE:
+            if time.time()-ts<=(MAX_AGE if name=='EUR/USD' else lagged.LIMIT):
                 return best
         except Exception as exc: error=exc
     if best:return best
     raise error
+
+def annotate(m, field, tick, now):
+    """Retain contemporaneous evidence. Never manufacture details for old signals."""
+    if not tick or not m['signals']:
+        return
+    q=m['signals'][-1]
+    if q.get(field) not in ('invalid price','filled') or field+'_check' in q:
+        return
+    ts,px,source=tick
+    if not math.isfinite(px) or not (q['detected']<ts<=now):
+        return
+    d=q['side']*(px-q['stop'])
+    q[field+'_check']=dict(source=source,price=px,market_time=ts,received=now,
+        result='entry through stop' if d<=0 else 'invalid target' if px+3*q['side']*d<=0 else 'filled')
 
 def consume(m,name,tick,now):
     # Marking and both entries and exits use only strictly advancing observations.
@@ -110,7 +124,7 @@ def due(m,now):
 def event(state):
     return [(len(m['signals']),m['counts']['tests'],m['counts']['gaps'],
              tuple((len(m[k]['trades']),bool(m[k]['position'])) for k in ('book','replay','lagged') if k in m),
-             m['signals'][-1]['live'] if m['signals'] else None) for m in state['markets'].values()]
+             (m['signals'][-1]['live'],m['signals'][-1].get('lagged')) if m['signals'] else None) for m in state['markets'].values()]
 
 def cycle(path,force=False):
     state=json.loads(path.read_text())
@@ -134,8 +148,12 @@ def cycle(path,force=False):
             except Exception as exc:
                 print(name,'quote',type(exc).__name__);tick=None
             received=int(time.time())
+            signals=markets[name]['signals']
+            pending=[key for key in ('live','lagged') if signals and signals[-1].get(key)=='pending']
             consume(markets[name],name,tick,received)
             lagged.observe(markets[name],name,tick,received,state['lagged_since'])
+            for key in pending:
+                annotate(markets[name],key,tick,received)
         for name,job in requests.items():
             m=copy.deepcopy(markets[name])
             try:data=job.result()
@@ -149,6 +167,9 @@ def cycle(path,force=False):
                 markets[name]=m
             except ValueError as exc:
                 markets[name]['status']='Feed unavailable • '+str(exc)[:45]
+    if force:
+        state['worker_start']=now
+        state['prior_checkpoint']=state.get('asof')
     state['runs']+=1
     state['asof']=int(time.time())
     f.verify(state)
