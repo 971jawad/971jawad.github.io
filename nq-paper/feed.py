@@ -15,9 +15,14 @@ def fetch(symbol,period,span,server):
         return json.loads(r.read(5000000))['chart']['result'][0]
 def read(symbol,period='1m',span='1d'):
     failures=[]
-    for server in [1,2]:
+    # The futures provider sometimes returns metadata but no timestamp
+    # array on the short ranges. Keep the symbol, granularity and RTH filter.
+    requests=[(span,1),(span,2)]
+    if symbol=="NQ=F" and period=="1m" and span in ("1d","5d"):
+        requests.extend([("7d",1),("7d",2)])
+    for window,server in requests:
         try:
-            d=fetch(symbol,period,span,server)
+            d=fetch(symbol,period,window,server)
             m=d['meta']
             if m['symbol']!=symbol or m.get('dataGranularity')!=period:raise ValueError('unexpected symbol or bar interval')
             clock=int(m['regularMarketTime'])
