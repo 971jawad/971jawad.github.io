@@ -10,7 +10,12 @@ def local(ts):
     return dt.datetime.fromtimestamp(ts,NY)
 def fetch(symbol,period,span,server):
     if symbol not in ("NQ=F","QQQ") or server not in (1,2):raise ValueError("feed")
-    url=f'https://query{server}.finance.yahoo.com/v8/finance/chart/{symbol}?interval={period}&range={span}&includePrePost=false'
+    if isinstance(span,tuple):
+        start,end=span
+        if period!='1m' or not 0<start<end<=time.time() or end-start>86400: raise ValueError('invalid recovery window')
+        window=f'period1={int(start)}&period2={int(end)}'
+    else:window=f'range={span}'
+    url=f'https://query{server}.finance.yahoo.com/v8/finance/chart/{symbol}?interval={period}&{window}&includePrePost=false'
     with http.urlopen(http.Request(url,headers={'User-Agent':'Mozilla/5.0','Accept':'application/json'}),timeout=12) as r:
         return json.loads(r.read(5000000))['chart']['result'][0]
 def read(symbol,period='1m',span='1d'):

@@ -43,7 +43,7 @@ def session(row, name, hist, quote, now):
     fresh = 0 <= now-stamp <= 30
     elapsed = (observed-start)//60
     # Give the delayed feed and reconnections time to supply missing data.
-    expired = now >= start+430*60
+    expired = now >= start+(430*60 if live else 29*86400)
     row.pop('issue', None)
     if row['state']=='watching':
         for m in CHECKS:
@@ -66,6 +66,8 @@ def session(row, name, hist, quote, now):
         if row['state']=='watching':
             if row.get('checked')==360:
                 row.update(state='flat')
+            elif not live and not expired and now>=start+430*60:
+                row.setdefault('issue','Awaiting delayed bars')
             elif expired:
                 row.update(state='unavailable', issue=row.get('issue','Feed stalled'))
             return
@@ -81,6 +83,8 @@ def session(row, name, hist, quote, now):
             row.update(state='open', entry=round(data[minute][0],6), entryTime=target, entrySeen=now)
         elif expired:
             row.update(state='missed', issue='No entry candle')
+        elif not live and now>=target+60:
+            row['issue']='Awaiting entry bar'
     if row['state'] in ('open','unpriced'):
         due = start + 388*60
         if live and fresh and due<=stamp<=now<start+390*60:
@@ -94,10 +98,10 @@ def session(row, name, hist, quote, now):
                     break
         if 'exit' in row:
             p, q = row['entry'], row['exit']
-            cost = (p+q)*.00015 if live else 1.5
+            cost = (p+q)*.00015 if name in ('QQQ','QQQ_replay') else 1.5
             row.update(state='closed', exitSeen=now, cost=round(cost,8),
                        net=round(.25*(row['side']*(q-p)-cost)/p,12))
-        elif expired:
+        elif now>=start+430*60:
             row.update(state='unpriced', issue='Missing exit price')
 
 def update(book, name, hist, quote, now):

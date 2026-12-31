@@ -3,6 +3,7 @@ import json, time, base64, os, subprocess, sys
 from concurrent.futures import ThreadPoolExecutor
 from engine import DATES, START, SYMBOLS, CHECKS, opening, update, local
 from feed import read
+import replay
 
 REPO='971jawad/971jawad.github.io'
 PATH='repos/'+REPO+'/contents/ledger.json'
@@ -54,13 +55,21 @@ def tick(ledger,cache,wide):
                 print(name,'feed error',str(err)[:160])
                 book.update(error='Source unavailable')
                 continue
+            if name=='NQ' and wide:
+                quote=replay.history_for_late_days('NQ=F',book['rows'],quote,now)
+                now=int(time.time())
             update(book,name,history,quote,now)
+            if name=='QQQ':
+                replay.step(ledger,history,quote,now)
+                if wide:
+                    expanded=replay.history_for_late_days('QQQ',ledger[replay.KEY]['rows'],quote,now)
+                    replay.step(ledger,history,expanded,int(time.time()))
             if book['ready']<14:
                 cache.pop(SYMBOLS[name],None)
     ledger.update(updated=int(time.time()))
 
 def signature(ledger):
-    return json.dumps([[b.get('error'),b['rows'][-2:]] for b in ledger['books'].values()])
+    return json.dumps([[b.get('error'),b['rows'][-2:]] for b in ledger['books'].values()]+[ledger.get(replay.KEY,{}).get('rows',[])])
 
 def wait_time(now,start,books):
     # Poll near decisions, the entry window, and the two exit minutes.
@@ -102,7 +111,14 @@ def main():
     if running:
         wait=startup_wait(now,day)
         if wait is None:
-            print('Outside full-session monitoring window')
+            # Catch up a missed session or incomplete replay even outside RTH.
+            # Single pass only. Preserve the same concurrency group.
+            sha,ledger=load()
+            if not replay.catchup_due(ledger,now):
+                print('Outside full-session monitoring window')
+                return
+            tick(ledger,{},True)
+            save(sha,ledger)
             return
         if wait:
             print('Early wake-up, waiting',wait,'seconds for premarket monitoring')
