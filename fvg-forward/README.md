@@ -15,7 +15,7 @@ New forward test starting December 26, 2026 at 21:00 UTC. No balances or open tr
 
 ## Operations
 
-A single Actions writer requests a scheduled run every 15 minutes, sampling for up to five hours per scheduled job with a 60-second wait between cycles or 15 seconds with active orders. GitHub can queue, skip or disable scheduled runs. Push runs also observe for up to five hours. Manual checks sample twice unless extended. Only one job writes at a time. Checkpoints save about every two minutes, on trades and signal activity, and at the end of a job. The UI refreshes every 30 seconds and may lag because of caching. A successful run can include a delayed or unavailable market. Inspect each timestamp. The 30-day rolling data window limits catch-up. A missing checkpoint, policy digest mismatch or conflicting write blocks publication. No fallback initialization. Preserve the fvg-forward-ledger branch and keep experiments under new identifiers. Run tests offline with python3 -m unittest -v in this directory.
+A single Actions writer requests six scheduled starts per hour and can also start after trusted scheduled tracker jobs finish on main, sampling for up to five hours per scheduled job with a 60-second wait between cycles or 15 seconds with active orders. GitHub can queue, skip or disable scheduled runs. Push runs also observe for up to five hours. Manual checks sample twice unless extended. Only one job writes at a time. Checkpoints save about every two minutes, on trades and signal activity, and at the end of a job. The UI refreshes every 30 seconds and may lag because of caching. A successful run can include a delayed or unavailable market. Inspect each timestamp. The 30-day rolling data window limits catch-up. A missing checkpoint, policy digest mismatch or conflicting write blocks publication. No fallback initialization. Preserve the fvg-forward-ledger branch and keep experiments under new identifiers. Run tests offline with python3 -m unittest -v in this directory.
 
 
 ## Quote observer upgrade
@@ -24,8 +24,15 @@ The initial two pre-launch checks used the former five-minute polling setup. The
 
 ## Delayed quote comparison (December 28, 2026)
 
-The fresh execution cap remains 90 seconds. For EUR/USD the worker also checks the second Yahoo host when the first is stale, retaining the newest valid tick for the same symbol. No substitution of instruments. The observed futures timestamps have been roughly ten minutes behind UTC. The fresh book must skip those observations.
+The fresh execution cap remains 90 seconds. For EUR/USD, GC=F and NQ=F the worker also checks the second Yahoo host when the first is stale, retaining the newest valid tick for the same symbol. No substitution of instruments. The observed futures timestamps have been roughly ten minutes behind UTC. The fresh book must skip those observations.
 
 The independent **Delayed quotes** view adds a $10,000 account each for EUR/USD, GC=F and NQ=F from ledger.lagged_since. Never combine these balances with the other views. Signals before this timestamp cannot initiate trades. The worker accepts a strictly advancing source timestamp up to 900 seconds old. The first such price dated after actual signal detection can enter before the original two-hour expiry measured in wall time. Stops and targets use the sampled price path. Both source and observation timestamps are in the ledger and CSV. An expired, repeated, or future-dated quote cannot create an execution. No paper orders at hindsight prices. This track measures a delayed feed and cannot establish what a live fill would have earned. Replay is the only track that simulates historical entry-bar fills.
 
 A single writer holds the concurrency group. GitHub scheduling gaps may persist even with longer runs. The checks are not a continuously available service. No broker or real-order connectivity.
+
+
+## Availability and reporting (December 31, 2026)
+
+The dashboard shows all three account summaries, first-touch outcomes, missed-entry reasons and active gaps. When the raw ledger fails or is stale the page checks the GitHub Contents API. Checkpoint time and source quote time are separate. A recent save does not guarantee a fresh quote. Additional execution evidence is recorded prospectively only. No past trade or signal is backfilled by this change.
+
+Writes retry temporary failures, verify the resulting file digest and stop on conflicting checkpoints. Backup triggers share the original concurrency group. GitHub may still delay jobs or feeds. The earlier /fvg-paper/ snapshots are separate historical trials.
