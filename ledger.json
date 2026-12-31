@@ -332,14 +332,14 @@
  ],
  "signals": [],
  "quote": {
-  "time": "2026-12-31T02:04:26Z",
-  "price": 3534.790039
+  "time": "2026-12-31T02:51:57Z",
+  "price": 3548.919922
  },
- "updates": 400,
+ "updates": 401,
  "day": "2026-12-31",
  "feed": "OK",
  "status": "Waiting for tick file",
- "asof": "2026-12-31T02:04:42Z",
+ "asof": "2026-12-31T02:52:21Z",
  "first": null,
  "bar_through": "2026-12-31T01:00:00Z",
  "context": "2026-12-29"
