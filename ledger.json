@@ -368,14 +368,14 @@
  ],
  "signals": [],
  "quote": {
-  "time": "2026-12-31T15:58:57Z",
-  "price": 3571.149902
+  "time": "2026-12-31T16:03:57Z",
+  "price": 3567.689941
  },
- "updates": 457,
+ "updates": 458,
  "day": "2026-12-31",
  "feed": "OK",
  "status": "No more eligible windows",
- "asof": "2026-12-31T15:58:59Z",
+ "asof": "2026-12-31T16:03:59Z",
  "first": null,
  "bar_through": "2026-12-31T15:00:00Z",
  "context": "2026-12-30"
