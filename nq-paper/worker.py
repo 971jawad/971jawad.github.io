@@ -84,6 +84,14 @@ def wait_time(now,start,books):
             pause=min(pause,edge-t+1)
     return max(1,pause)
 
+def startup_wait(now,day):
+    # Retain early GitHub wake-ups without sampling extra premarket quotes.
+    # The morning runner is limited to 140 + 194 minutes plus setup.
+    start=opening(day)
+    if day not in DATES or now<start-140*60 or now>start+475*60:
+        return None
+    return max(0,start-90*60-now)
+
 def main():
     if os.environ['GITHUB_REPOSITORY']!=REPO:
         raise SystemExit('Wrong destination')
@@ -91,9 +99,15 @@ def main():
     day=str(local(now).date())
     start=opening(day)
     running=os.environ.get('GITHUB_EVENT_NAME')=='schedule'
-    if running and (day not in DATES or now<start-5400 or now>start+475*60):
-        print('Outside full-session monitoring window')
-        return
+    if running:
+        wait=startup_wait(now,day)
+        if wait is None:
+            print('Outside full-session monitoring window')
+            return
+        if wait:
+            print('Early wake-up, waiting',wait,'seconds for premarket monitoring')
+            time.sleep(wait)
+            now=int(time.time())
     # Leave a runner handoff between decision windows.
     handoff=running and now<start+194*60
     until=start+(194 if handoff else 420)*60

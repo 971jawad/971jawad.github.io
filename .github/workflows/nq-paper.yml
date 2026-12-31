@@ -25,7 +25,7 @@ jobs:
   monitor:
     if: github.ref == 'refs/heads/main' && github.repository == '971jawad/971jawad.github.io'
     runs-on: ubuntu-latest
-    timeout-minutes: 310
+    timeout-minutes: 350
     outputs:
       resume: ${{ steps.update.outputs.resume }}
     steps:
