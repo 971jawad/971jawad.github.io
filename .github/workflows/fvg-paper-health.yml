@@ -19,14 +19,45 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: main
-      - name: Verify published FVG ledger freshness without modifying state
+          persist-credentials: false
+      - name: Read current paper checkpoint
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/contents/ledger.json?ref=fvg-forward-ledger" -H "Accept: application/vnd.github.raw+json" > "$RUNNER_TEMP/current.json"
+      - name: Verify active FVG freshness and historical snapshot integrity
         run: |
           python3 - <<'PY'
           import json, pathlib, datetime as dt, hashlib, os, math
           now=dt.datetime.now(dt.timezone.utc)
+          import sys
+          sys.path.insert(0,'fvg-forward')
+          import trader, lagged
+          archive={'markets-status.json': 'ebf3723f13380ce94d7272e623950f7e813a329fdf060c63375d4ee86df36c17', 'stream-status.json': '3a54488de94470962eb1b7f152a8ae3d86cd775850109043418b4a810e8e870d', 'status.json': '6777ae3adfbb1a37e6b1dae4b847e557ccb7d0985b8ff3f5d28d1285cbcf33b2'}
           checks=[('status.json','arms',7,30),('stream-status.json','accounts',5,15),('markets-status.json','accounts',23,15)]
           report=['## FVG paper health','Published snapshots only. No trades, balances, or frozen rules are changed.']
           failures=[]
+          try:
+              state=json.loads((pathlib.Path(os.environ['RUNNER_TEMP'])/'current.json').read_text())
+              trader.verify(state)
+              lagged.verify(state)
+              age=(now.timestamp()-state['asof'])/60
+              if not -0.5<=age<=7: raise ValueError(f'checkpoint age {age:.1f} min')
+              report.append(f"- Active hourly FVG trial: checkpoint {age:.1f} min old, {state['runs']} checks")
+              for name,m in state['markets'].items():
+                  age=(now.timestamp()-m['attempt'])/60
+                  if not -0.5<=age<=8: failures.append(name+' observer overdue')
+                  for book in ('book','lagged','replay'):
+                      if book in m and not math.isfinite(m[book]['equity']): failures.append(name+' invalid equity')
+                  q=m.get('quote')
+                  delay=(now.timestamp()-q['time'])/60 if q else math.inf
+                  report.append(f"- {name}: last quote {delay:.1f} min old, {m['quality']}, bars {m['status']}")
+                  if delay>15 or m['status'].startswith('Feed unavailable'):
+                      print(f'::warning::{name} data delayed, closed or missing. Check source timestamps.')
+          except Exception as e:
+              failures.append('Active trial: '+str(e))
+          report.append('### Original FVG workers offline. Separate read-only snapshots, not restartable ledger state.')
+
           for file,key,count,limit in checks:
               try:
                   raw=(pathlib.Path('fvg-paper')/file).read_bytes()
@@ -38,13 +69,14 @@ jobs:
                   for a in s[key].values():
                       assert math.isfinite(float(a['equity'])) and isinstance(a['closed_trades'],list) and isinstance(a['open_positions'],list)
                   status='STALE' if age>limit else 'RECENT SNAPSHOT'
-                  if status=='STALE': failures.append(file)
+                  if hashlib.sha256(raw).hexdigest()!=archive[file]:failures.append(file+' archive changed')
+                  if status=='STALE': print(f'::warning::{file} is a stale archive. Original executor offline.')
                   report.append(f"- {file}: {status}; {age:.1f} min; {count} accounts; SHA256 {hashlib.sha256(raw).hexdigest()}")
               except Exception as e:
                   failures.append(file)
                   report.append(f'- {file}: INVALID OR UNAVAILABLE: {e}')
           if failures:
-              report.append('Original worker source and runtime state must be restored before GitHub can execute or restart FVG. No substitute engine or synthetic fills.')
+              report.append('Errors: '+', '.join(failures))
           print('\n'.join(report))
           with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as f:f.write('\n'.join(report)+'\n')
           if failures:raise SystemExit(1)
