@@ -328,19 +328,28 @@
    "atr": 13.89349999999997,
    "processed": "2026-12-31T01:04:23Z",
    "reason": "No positive lead"
+  },
+  {
+   "time": "2026-12-31T08:00:00Z",
+   "window": "LondonOpen",
+   "buy": -0.19805300975904894,
+   "sell": -0.3506822196885875,
+   "atr": 15.484142857142874,
+   "processed": "2026-12-31T08:03:40Z",
+   "reason": "No positive lead"
   }
  ],
  "signals": [],
  "quote": {
-  "time": "2026-12-31T07:57:57Z",
-  "price": 3560.840088
+  "time": "2026-12-31T08:02:57Z",
+  "price": 3563.679932
  },
- "updates": 403,
+ "updates": 404,
  "day": "2026-12-31",
  "feed": "OK",
  "status": "Processed available bars",
- "asof": "2026-12-31T07:58:03Z",
+ "asof": "2026-12-31T08:03:40Z",
  "first": null,
- "bar_through": "2026-12-31T07:00:00Z",
- "context": "2026-12-29"
+ "bar_through": "2026-12-31T08:00:00Z",
+ "context": "2026-12-30"
 }
