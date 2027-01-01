@@ -370,14 +370,14 @@
  ],
  "signals": [],
  "quote": {
-  "time": "2027-01-01T11:38:29Z",
+  "time": "2027-01-01T11:43:29Z",
   "price": 3577.629883
  },
- "updates": 667,
+ "updates": 668,
  "day": "2027-01-01",
  "feed": "OK",
  "status": "Waiting for tick file",
- "asof": "2027-01-01T11:40:17Z",
+ "asof": "2027-01-01T11:44:21Z",
  "first": null,
  "bar_through": "2026-12-31T15:00:00Z",
  "context": "2026-12-30"
