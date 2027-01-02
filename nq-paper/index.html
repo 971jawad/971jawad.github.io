@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#0a1015">
 <title>Nasdaq breakout · Paper desk</title>
 <link rel="icon" href="mark.svg" type="image/svg+xml">
-<link rel="stylesheet" href="desk.css">
-<script defer src="desk.js"></script>
+<link rel="stylesheet" href="desk.css?v=3">
+<script defer src="desk.js?v=3"></script>
 </head>
 <body>
 <header><div class="wrap bar">
@@ -16,12 +16,14 @@
 </div></header>
 <main class="wrap">
   <div class="headline">
-    <div><div class="eyebrow">INTRADAY &nbsp; / &nbsp; FORWARD TEST</div><h1>Nasdaq breakout</h1></div>
+    <div><div class="eyebrow">INTRADAY &nbsp; / &nbsp; PAPER TRADING</div><h1>Nasdaq breakout</h1></div>
     <div class="switch" aria-label="Paper account" role="group">
-      <button id="qqq" aria-pressed="true">QQQ <small>Live proxy</small></button>
-      <button id="nq" aria-pressed="false">NQ <small>Delayed</small></button>
+      <button id="qqqr" aria-pressed="true">QQQ <small>Replay</small></button>
+      <button id="qqq" aria-pressed="false">QQQ <small>Live proxy</small></button>
+      <button id="nq" aria-pressed="false">NQ <small>Replay</small></button>
     </div>
   </div>
+  <p id="modeNote" style="color:#b6c7d4;line-height:1.5"></p>
   <div id="alert" hidden role="alert"></div>
   <section class="panel strip" aria-label="Paper account summary">
     <div><label>Realized equity</label><strong id="value">—</strong><small id="initial">Simulated USD</small></div>
@@ -72,6 +74,7 @@
     <summary>How this paper test works</summary>
     <div class="rules">
       <div><h3>Signal</h3><p>Each book uses its own prices. Every half hour from 10:00 to 15:30 ET, compare the move since 09:30 with the mean absolute move at that time over 14 prior full sessions. The first move beyond the band sets direction. Take at most one trade per book each day.</p></div>
+      <div><h3>QQQ · delayed replay</h3><p>All recorded ETF breakouts use the scheduled minute open after a one-minute wait, including late signals. Exit at the 15:58 open or 15:59 fallback. Costs are 1.5 basis points per side. The replay began December 31, 2026 and includes earlier sessions reconstructed from historical bars.</p></div>
       <div><h3>QQQ · live proxy</h3><p>The ETF tracks the Nasdaq-100. It can differ from futures. After a one-minute wait, use the first observed quote in the entry minute, up to 30 seconds old. Missed entries stay missed. Exit at 15:58 ET. A recovered exit is explicitly marked. Cost is 1.5 basis points per side.</p></div>
       <div><h3>NQ · delayed replay</h3><p>The public futures feed typically runs 10 minutes behind. Replay the next minute’s opening print after the one-minute wait, then the 15:58 open or 15:59 fallback. Deduct 1.5 index points round trip. Contract rolls and executable prices can differ.</p></div>
       <div><h3>Accounting</h3><p>Each book starts at $100,000 and risks market moves on 25% of equity with fractional sizing. Cash earns zero. Only closed trades change the figures above. The historical study uses separate data and a cash benchmark. It did not establish alpha after multiple testing.</p></div>

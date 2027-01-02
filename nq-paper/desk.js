@@ -11,7 +11,10 @@ const pct=(v,d=2)=>v==null?'—':(v>0?'+':'')+(100*v).toFixed(d)+'%'
 const paint=(id,n,s)=>{put(id,s);$(id).className=n>0?'pos':n<0?'neg':''}
 const raw='https://raw.githubusercontent.com/971jawad/971jawad.github.io/nq-ledger/ledger.json'
 const api='https://api.github.com/repos/971jawad/971jawad.github.io/contents/ledger.json?ref=nq-ledger'
-let ledger, calendar=[], historyData=[], points=[], account='QQQ', chartMode='auto', maxRows=12, view=[], offline=false, pending=false
+const tabs={qqqr:'QQQ_replay',qqq:'QQQ',nq:'NQ'}
+const selected=()=>Object.hasOwn(tabs,location.hash.slice(1))?tabs[location.hash.slice(1)]:'QQQ_replay'
+const accountLabel=()=>account==='QQQ_replay'?'QQQ replay':account==='NQ'?'NQ replay':'QQQ'
+let ledger, calendar=[], historyData=[], points=[], account=selected(), chartMode='auto', maxRows=12, view=[], offline=false, pending=false
 const stateName={watching:'Monitoring',pending:'Waiting',open:'Open',flat:'No signal',closed:'Closed',missed:'Missed',unpriced:'Exit missing',unavailable:'No data'}
 const side=r=>r?.side===1?'Long':r?.side===-1?'Short':'—'
 const setToggle=(id,value)=>$(id).setAttribute('aria-pressed',value?'true':'false')
@@ -30,6 +33,7 @@ function monitor(b,r){
   if(b.error)warnings.push('Market data unavailable. Last successful quote retained.')
   if(stale)warnings.push('The last checkpoint is over 10 minutes old. The runner may be delayed.')
   if(late)warnings.push('Source data was late at the last sample.')
+  if(!proxy&&b.rows.some(x=>x.date<date&&['pending','watching'].includes(x.state)))warnings.push('Incomplete past session. Waiting for missing bars.')
   if(unpriced)warnings.push('Missing exit price. Realized performance is incomplete.')
   if(b.ready<14)warnings.push('Insufficient lookback. Signals require all 14 prior observations.')
   showAlert(warnings.join(' '))
@@ -40,7 +44,7 @@ function monitor(b,r){
   $('status').className='pill'+(warnings.length||y?.state==='missed'||y?.state==='unavailable'?' warn':'')
   put('status',status)
   const next=calendar.find(d=>d>=ledger.start&&(d>date||(d===date&&et<'16:00'))) || b.nextDay
-  put('date',y?dayLabel(date,true)+' · '+account:'Next full session · '+dayLabel(next,true))
+  put('date',y?dayLabel(date,true)+' · '+accountLabel():'Next full session · '+dayLabel(next,true))
   const checked=y?.checked||0
   const minute=570+checked+30
   const target=String(Math.floor(minute/60)).padStart(2,'0')+':'+String(minute%60).padStart(2,'0')
@@ -58,13 +62,18 @@ function monitor(b,r){
   put('warm',(b.ready??0)+' / 14 sessions')
   put('lag',b.lag==null?'—':(b.lag>=60?Math.floor(b.lag/60)+'m ':'')+b.lag%60+'s')
   put('updated',dayLabel(new Date(ledger.updated*1000).toLocaleDateString('sv-SE',{timeZone:ny}))+' · '+stamp(ledger.updated)+' ET')
-  put('feed',proxy?'QQQ uses its own ETF quotes. Late entries are skipped.':'NQ replays delayed futures candles. Fills are recorded after the feed catches up.')
+  put('feed',proxy?'QQQ uses its own ETF quotes. Late entries are skipped.':account==='QQQ_replay'?'QQQ uses the scheduled minute open. Late signals are replayed when data arrive.':'NQ replays delayed futures candles. Fills are recorded after the feed catches up.')
 }
 function render(){
+  put('forward',account==='QQQ'?'Forward':'Replay')
+  setToggle('qqqr',account==='QQQ_replay')
   setToggle('qqq',account==='QQQ')
   setToggle('nq',account==='NQ')
   if(!ledger)return
-  const b=ledger.books[account], last=b.rows.at(-1)
+  const b=account==='QQQ_replay'?ledger.QQQ_replay:ledger.books[account]
+  if(!b){showAlert('Waiting for the separate QQQ replay checkpoint.');return}
+  put('modeNote',account==='QQQ'?'Observed quotes only. Missed signals stay missed.':'Delayed simulation · Uses completed bars in market-time order. The CSV shows when signals and fills were recorded. Results are separate from observed quotes.')
+  const last=b.rows.at(-1)
   let equity=ledger.capital, peak=equity, dd=0
   view=b.rows.map(r=>{
     const profit=r.state==='closed'?equity*r.net:null
@@ -78,13 +87,13 @@ function render(){
   put('value',usd(equity))
   put('initial','Started at '+usd(ledger.capital).replace('.00',''))
   paint('pnl',change,usd(equity-ledger.capital))
-  put('change',pct(change)+' after costs')
+  put('change',pct(change,Math.abs(change)<.00005?3:2)+' after costs')
   put('drawdown',pct(dd))
   put('total',closed.length.toLocaleString())
   put('wins',closed.length?(100*won/closed.length).toFixed(1)+'% win rate':'No closed trades')
   put('position',last?.state==='open'?side(last):last?.state==='pending'?'Pending':last?.state==='unpriced'?'Unknown':'Flat')
   put('exposure',last?.state==='open'?'25% at entry':'25% target exposure')
-  put('bookname',account+(account==='QQQ'?' · ETF':' · Futures'))
+  put('bookname',accountLabel()+(account==='NQ'?' · Futures':' · ETF'))
   monitor(b,last)
   fillTable()
   $('split').hidden=!closed.length
@@ -97,7 +106,7 @@ function render(){
   setToggle('forward',forward)
   setToggle('history',!forward)
   points=forward?[[ledger.start,0],...view.filter(r=>r.state==='closed').map(r=>[r.date,100*(r.equity/ledger.capital-1)])]:historyData
-  put('chartTitle',forward?account+' forward return':'Prior NQ study')
+  put('chartTitle',forward?accountLabel()+' return':'Prior NQ study')
   put('subtitle',forward?'Realized paper return after costs · Since '+dayLabel(ledger.start,true):'Historical returns only · Excluded from paper equity')
   put('note',forward?'Each point represents a closed trade. Idle cash earns zero.':historyData.length?'Jan 2021 – Dec 2026 · 1,482 sessions · Historical NQ trailed the cash benchmark.':'Historical series unavailable.')
   $('key').replaceChildren()
@@ -106,7 +115,7 @@ function render(){
     for(let i=1;i<end.length;i++){
       const label=document.createElement('span'), swatch=document.createElement('i')
       swatch.style.background=i===1?'#66e2bf':'#efb66d'
-      label.append(swatch,(i===2?'Cash':forward?account+' paper':'NQ breakout')+'  '+pct(end[i]/100))
+      label.append(swatch,(i===2?'Cash':forward?accountLabel()+' paper':'NQ breakout')+'  '+pct(end[i]/100))
       $('key').append(label)
     }
   }
@@ -183,7 +192,7 @@ function draw(mouse){
     ctx.strokeStyle='#8fa0ad';ctx.lineWidth=1;ctx.setLineDash([3,3]);ctx.beginPath();ctx.moveTo(x(k),10);ctx.lineTo(x(k),bottom);ctx.stroke()
     const tip=$('hover')
     tip.hidden=false
-    tip.textContent=dayLabel(p[0],true)+'\n'+(p.length===3?'NQ':account)+'   '+pct(p[1]/100)+(p.length===3?'\nCash '+pct(p[2]/100):'')
+    tip.textContent=dayLabel(p[0],true)+'\n'+(p.length===3?'NQ':accountLabel())+'   '+pct(p[1]/100)+(p.length===3?'\nCash '+pct(p[2]/100):'')
     tip.style.left=Math.max(0,x(k)>w/2?x(k)-tip.offsetWidth-10:x(k)+10)+'px'
     tip.style.top='8px'
   }
@@ -191,7 +200,9 @@ function draw(mouse){
 $('lines').onpointermove=e=>draw(e.offsetX)
 $('lines').onpointerleave=()=>draw()
 new ResizeObserver(()=>draw()).observe($('chart'))
-for(const name of ['qqq','nq'])$(name).onclick=()=>{account=name.toUpperCase();chartMode='auto';maxRows=12;render()}
+function switchTab(){account=selected();chartMode='auto';maxRows=12;render()}
+for(const id of Object.keys(tabs))$(id).onclick=()=>{history.replaceState(null,'','#'+id);switchTab()}
+window.addEventListener('hashchange',switchTab)
 for(const mode of ['forward','history'])$(mode).onclick=()=>{chartMode=mode;render()}
 $('more').onclick=()=>{maxRows+=25;fillTable()}
 $('csv').onclick=()=>{
@@ -215,7 +226,8 @@ async function refresh(){
   if(pending)return
   pending=true
   try{
-    const data=await get(raw+'?v='+Math.floor(Date.now()/30000)).catch(()=>get(api,{Accept:'application/vnd.github.raw+json'}))
+    let data=await get(raw+'?v='+Math.floor(Date.now()/30000)).catch(()=>get(api,{Accept:'application/vnd.github.raw+json'}))
+    if(!data.QQQ_replay)data=await get(api,{Accept:'application/vnd.github.raw+json'})
     if(data.version!==1||!data.books.QQQ||!data.books.NQ)throw Error('Invalid ledger')
     if(!ledger||ledger.updated<=data.updated)ledger=data
     offline=false

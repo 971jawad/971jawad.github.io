@@ -1,7 +1,7 @@
 'use strict';
 const el=id=>document.getElementById(id), price=(k,x)=>x==null?'—':x.toLocaleString('en-US',{minimumFractionDigits:k==='EUR/USD'?5:2,maximumFractionDigits:k==='EUR/USD'?5:2}), cash=x=>x.toLocaleString('en-US',{style:'currency',currency:'USD'}),pct=x=>(100*x).toFixed(2)+'%',utc=t=>t?new Date(t*1000).toISOString().slice(0,19).replace('T',' '):'—',side=s=>s===1?'Buy':s===-1?'Sell':'—';
 const feeds={'Bitcoin':'BTC-USD · Long only','EUR/USD':'EURUSD=X · FX','Gold':'GC=F · Futures','Nasdaq':'NQ=F · Futures'};
-let mode=location.hash==='#lagged'?'lagged':location.hash==='#replay'?'replay':'book',data,exported=[];
+let mode=location.hash==='#lagged'?'lagged':location.hash==='#book'?'book':'replay',data,exported=[];
 function add(parent,tag,text,cls=''){
  const e=document.createElement(tag);e.textContent=text;e.className=cls;parent.append(e);return e;
 }
@@ -35,7 +35,7 @@ function summary(){
 }
 function render(){
  for(const key of ['book','lagged','replay'])el(key).setAttribute('aria-pressed',String(mode===key));
- el('desc').textContent=mode==='book'?'Fills need a newer quote after detection, at most 90 seconds old when observed. Signals expire two hours after the retest closes.':mode==='lagged'?'Separate forward comparison for EUR/USD, gold and Nasdaq. Uses quotes up to 15 minutes old only when their exchange or provider time follows detection.':'Comparison only. Paper entries use the bar open 15 minutes after the retest closes, even if the data arrived later.';
+ el('desc').textContent=mode==='book'?'Fills need a newer quote after detection, at most 90 seconds old when observed. Signals expire two hours after the retest closes.':mode==='lagged'?'Separate forward comparison for EUR/USD, gold and Nasdaq. Uses quotes up to 15 minutes old only when their exchange or provider time follows detection.':'Delayed paper replay. Entries use the bar open 15 minutes after the completed retest. Detection can occur later. This view includes simulated fills only.';
  if(!data)return;
  summary();
  const now=Date.now()/1000, lag=now-data.asof,health=el('health');health.replaceChildren();
@@ -74,14 +74,14 @@ function render(){
   stats.push([name,cash(b.equity),pct(b.equity/10000-1),pct(b.dd),n,n?pct(win.length/n):'—',loss?(gain/loss).toFixed(2):'—',n?(tr.reduce((s,x)=>s+x.net_R,0)/n).toFixed(2):'—']);
   if(p)positions.push([name,side(p.side),utc(p.time),price(name,p.entry),price(name,p.stop),price(name,p.target),price(name,p.mark),cash(b.equity-b.balance)]);
   for(const q of m.signals)signals.push([q.time,name,side(q.side),utc(q.detected),elapsed(q.detected-q.time),decision(q)]);
-  for(const t of tr)trades.push({...t,name});
+  for(const t of tr)trades.push({...t,name,detected:m.signals.find(x=>x.time===t.signal)?.detected});
   for(const z of m.events)events.push([z.time,name,z.kind,side(z.side),utc(z.formed),price(name,z.eq)]);
  }
  const pendingCount=signals.filter(r=>r.at(-1)==='Waiting for eligible price').length;
  const thisBook=Object.values(data.markets).filter(m=>m[mode]);
  const active=thisBook.reduce((n,m)=>n+m.zones.length,0);
  const eligible=signals.filter(row=>row.at(-1)!=='Before this trial started');
- el('headline').textContent=(mode==='replay'?'Bar simulation':'Forward paper trading')+' · '+positions.length+' open · '+trades.length+' closed';
+ el('headline').textContent=(mode==='replay'?'Delayed bar simulation':'Forward paper trading')+' · '+positions.length+' open · '+trades.length+' closed';
  const reasons=new Map();
  for(const row of eligible){
    const k=row.at(-1);reasons.set(k,(reasons.get(k)||0)+1)
@@ -97,8 +97,8 @@ function render(){
  exported=trades;el('csv').disabled=!trades.length
 }
 el('csv').onclick=()=>{
- const columns=['name','side','signal','time','exit_time','qty','entry','observed','entry_source','stop','target','exit','exit_observed','exit_source','reason','cost','net','net_R','return_pct'];
- const out=[columns.join(','),...exported.map(t=>columns.map(k=>['signal','time','exit_time','observed','exit_observed'].includes(k)&&t[k]?new Date(t[k]*1000).toISOString():t[k]).join(','))];
+ const columns=['name','side','signal','detected','time','exit_time','qty','entry','observed','entry_source','stop','target','exit','exit_observed','exit_source','reason','cost','net','net_R','return_pct'];
+ const out=[columns.join(','),...exported.map(t=>columns.map(k=>['signal','detected','time','exit_time','observed','exit_observed'].includes(k)&&t[k]?new Date(t[k]*1000).toISOString():t[k]).join(','))];
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([out.join('\n')],{type:'text/csv'}));a.download='fvg-'+mode+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
 };
 
@@ -138,6 +138,6 @@ async function refresh(manual=false){
 }
 for(const key of Object.keys(titles))el(key).onclick=()=>{mode=key;history.replaceState(null,'','#'+key);render()};
 el('reload').onclick=()=>refresh(true);
-window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(Object.hasOwn(titles,h)){mode=h;render()}});
+window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);mode=Object.hasOwn(titles,h)?h:'replay';render()});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
 render();refresh();setInterval(()=>{if(!document.hidden)refresh()},30000);

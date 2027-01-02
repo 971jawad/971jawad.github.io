@@ -49,7 +49,7 @@ article .zone{font-size:13px;color:#b7d8ff;overflow-wrap:anywhere}
 <div id="activity"><span id="read">Loading checkpoint…</span><small>All times UTC</small><button id="reload">Refresh now</button></div>
 <p id="notice" role="alert"></p>
 <nav id="books" aria-label="Execution accounts">
-<button id="book" aria-pressed="true">Fresh quotes</button><button id="lagged" aria-pressed="false">Delayed quotes</button><button id="replay" aria-pressed="false">Bar replay</button></nav>
+<button id="replay" aria-pressed="true">Bar replay</button><button id="lagged" aria-pressed="false">Delayed quotes</button><button id="book" aria-pressed="false">Fresh quotes</button></nav>
 <section id="overview"><h2 id="headline">Loading results…</h2><p id="why"></p></section>
 <p id="desc" class="sub"></p><div class="cards" id="cards"></div>
 <section><h2>Performance by market</h2><p class="sub">Each market starts with its own $10,000 paper account in each view. Returns include modeled costs.</p><div class="scroll" id="stats"></div></section>
@@ -64,4 +64,4 @@ article .zone{font-size:13px;color:#b7d8ff;overflow-wrap:anywhere}
 <p>GitHub Actions requests regular checks with additional starts after other trusted market workflows finish. One worker at a time observes for up to five hours per scheduled run, checking about once a minute or every 15 seconds with a pending or open quote trade. Scheduling delays and data gaps can miss fills. A bar needs a full minute after closing and a matching provider timestamp, or a 20-minute fallback buffer. The dashboard shows saved observations. A quote that arrives over 90 seconds late cannot open, close or mark a fresh-book trade. Futures feeds can be delayed for the entire session. The separate delayed-quote comparison for EUR/USD, gold and Nasdaq allows a maximum 15-minute delay. Both market time and arrival must follow detection for an entry, and only signals after its launch qualify. Prices are indicative. These results cannot establish executable real-time returns. The quote book samples prices and cannot detect every intrabar stop. The replay can process historical bars after launch, and uses the stop first if both levels are touched. This is an independent forward experiment.</p>
 </div></details>
 <footer><a href="https://github.com/971jawad/971jawad.github.io/actions/workflows/fvg-forward.yml">GitHub Actions ↗</a><a href="https://raw.githubusercontent.com/971jawad/971jawad.github.io/fvg-forward-ledger/ledger.json">Ledger JSON ↗</a><a href="https://github.com/971jawad/971jawad.github.io/tree/main/fvg-forward">Rules and code ↗</a><a href="../fvg-paper/">Original FVG snapshots ↗</a></footer>
-</main><script src="desk.js?v=4"></script></body></html>
+</main><script src="desk.js?v=5"></script></body></html>

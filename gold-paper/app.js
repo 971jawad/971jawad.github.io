@@ -1,6 +1,6 @@
 'use strict';
 const el=id=>document.getElementById(id);
-let book='live',state,latest=0;
+let book=location.hash==='#live'?'live':'replay',state,latest=0;
 const usd=x=>x.toLocaleString('en-US',{style:'currency',currency:'USD'}),pct=x=>(100*x).toFixed(2)+'%',dt=t=>t?t.slice(0,16).replace('T',' ')+' UTC':'—';
 function table(id,head,rows,empty){
  const wrap=el(id);wrap.replaceChildren();
@@ -23,7 +23,7 @@ async function spot(){
 }
 function render(){
  for(const id of ['live','replay'])el(id).classList.toggle('on',book===id);
- el('desc').textContent=book==='live'?'First fresh spot sample after detection and planned entry. Signals expire 90 minutes after the decision. Stops and exits use sampled quotes.':'Comparison only. Simulated fills at the five-minute bar open after a five-minute wait, processed when the files arrive.';
+ el('desc').textContent=book==='live'?'First fresh spot sample after detection and planned entry. Signals expire 90 minutes after the decision. Stops and exits use sampled quotes.':'Delayed paper replay. After each qualifying decision, the simulation waits five minutes of market time and uses the scheduled bar open. Files can arrive later.';
  if(!state)return;
  const s=state,b=s[book],p=b.position,tr=b.closed,n=tr.length;
  if(s.quote)quote(s.quote.time,s.quote.price);
@@ -82,5 +82,6 @@ async function ledger(){
  finally{loading=false}
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)ledger()});
-for(const id of ['live','replay'])el(id).onclick=()=>{book=id;render()};
+for(const id of ['live','replay'])el(id).onclick=()=>{book=id;history.replaceState(null,'','#'+id);render()};
+window.addEventListener('hashchange',()=>{book=location.hash==='#live'?'live':'replay';render()});
 render();spot();ledger();setInterval(age,1000);setInterval(spot,30000);setInterval(ledger,60000)
