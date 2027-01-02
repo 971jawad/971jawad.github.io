@@ -372,14 +372,14 @@
  ],
  "signals": [],
  "quote": {
-  "time": "2027-01-02T02:16:30Z",
+  "time": "2027-01-02T02:47:00Z",
   "price": 3577.629883
  },
- "updates": 776,
+ "updates": 777,
  "day": "2027-01-01",
  "feed": "OK",
  "status": "Weekend",
- "asof": "2027-01-02T02:16:53Z",
+ "asof": "2027-01-02T02:47:15Z",
  "first": null,
  "bar_through": "2026-12-31T15:00:00Z",
  "context": "2026-12-30"
